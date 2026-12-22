@@ -1,57 +1,130 @@
-# Chessbot für Lichess
+# ♞ Chessbot für Lichess
 
-Der Bot spielt jeweils eine ungewertete Standardpartie gegen den konfigurierten
-Lichess-Nutzer. Er akzeptiert Blitz, Rapid und Classical mit Uhr. Zum Testen
-empfiehlt sich Rapid mit 10+5.
+[**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke nach jeder entschiedenen Partie an. Für Blitz, Rapid und Classical merkt er sich jeweils einen eigenen Wert.
 
-## Auf Ubuntu starten
+[Installation](#installation-auf-ubuntu) · [Erste Partie](#erste-partie) · [Spielstärke](#spielstärke) · [Betrieb](#betrieb) · [Fehlerhilfe](#fehlerhilfe)
 
-Voraussetzung ist [Docker Engine mit Compose-Plugin](https://docs.docker.com/engine/install/ubuntu/).
-Im Projektverzeichnis auf dem Server ausführen.
+## Erste Partie
 
-1. Mit [alphadefeater3154](https://lichess.org/@/alphadefeater3154) anmelden.
-   In diesem Konto einen [Token mit bot:play](https://lichess.org/account/oauth/token/create?scopes[]=bot:play)
-   erstellen. Den Token geheim halten.
-2. Die Konfiguration anlegen.
+Wenn der Bot läuft, kann **StjepanZweig** direkt auf Lichess spielen.
 
-   ```sh
-   install -m 600 .env.example .env
-   nano .env
-   ```
+1. Auf dem [Bot-Profil](https://lichess.org/@/alphadefeater3154) **Herausfordern** wählen.
+2. **Standard** und **ungewertet** einstellen.
+3. Für die erste Partie **10+5** wählen und die Herausforderung senden. Das sind zehn Minuten pro Seite und fünf Sekunden zusätzlich pro Zug.
 
-   Für `LICHESS_TOKEN` den Token des Bots eintragen. `OPPONENT=StjepanZweig`
-   ist bereits voreingestellt. Die Datei bleibt aus Git und dem Docker-Build ausgeschlossen.
-   Beim Start prüft der Bot, ob der Token zum BOT-Konto aus `BOT_USERNAME`
-   gehört. Für `alphadefeater3154` ist die BOT-Umstellung bereits erfolgt.
+Der Bot spielt eine Partie gleichzeitig. Er akzeptiert Blitz, Rapid und Classical mit Uhr. Herausforderungen anderer Konten, gewertete Partien, Bullet, Fernschach und Schachvarianten lehnt er ab.
 
-3. Starten und die Logs prüfen. Der Kollege kann den Bot jetzt über dessen
-   Lichess-Profil herausfordern. Strg+C beendet die Logansicht.
+## Installation auf Ubuntu
 
-   ```sh
-   docker compose up -d --build
-   docker compose logs -f
-   ```
+Du brauchst Git, [Docker Engine mit Compose-Plugin](https://docs.docker.com/engine/install/ubuntu/) und ausgehenden HTTPS-Zugriff. Python und Stockfish sind im [Docker-Image](Dockerfile) enthalten. Du musst für den Bot keinen eingehenden Port öffnen.
 
-Der Container benötigt ausgehendes HTTPS und keine Portfreigabe. Docker startet
-ihn nach einem Serverneustart wieder, sofern er nicht manuell gestoppt wurde.
-Mit `docker compose down` lässt er sich stoppen. Nach Codeänderungen
-`docker compose up -d --build` ausführen.
+### 1. Repository klonen
+
+Führe die Befehle auf dem Server aus. Falls du das Repository schon geklont hast, wechsle direkt ins Projektverzeichnis.
+
+```bash
+git clone https://github.com/andregasser/chessbot.git
+cd chessbot
+sudo docker compose version
+```
+
+### 2. Bot-Konto verbinden
+
+Melde dich auf Lichess als **alphadefeater3154** an. Das Konto hat bereits den BOT-Status. Erstelle einen [persönlichen API-Token mit der Berechtigung `bot:play`](https://lichess.org/account/oauth/token/create?scopes[]=bot:play).
+
+```bash
+test -e .env || install -m 600 .env.example .env
+nano .env
+```
+
+Trage den Token hinter `LICHESS_TOKEN=` ein. Speichere mit **Strg+O**, **Enter** und schließe den Editor mit **Strg+X**.
+
+| Variable | Voreinstellung | Bedeutung |
+| --- | --- | --- |
+| `BOT_USERNAME` | `alphadefeater3154` | Beim Start prüft der Bot Kontonamen und BOT-Status. |
+| `LICHESS_TOKEN` | leer | Persönlicher API-Token des Bot-Kontos |
+| `OPPONENT` | `StjepanZweig` | Einziger zugelassener Gegner, Großschreibung ist egal |
+| `START_ELO` | `1650` | Startwert für jede neue Kombination aus Gegner und Zeitkategorie |
+
+> [!IMPORTANT]
+> Bewahre den Token nur in der lokalen `.env` auf. Git und der Docker-Build schließen diese Datei aus. Die [Vorlage](.env.example) bleibt frei von Zugangsdaten.
+
+### 3. Starten und prüfen
+
+```bash
+sudo docker compose up -d --build
+sudo docker compose ps
+sudo docker compose logs -f --tail=50 chessbot
+```
+
+Nach erfolgreicher Kontoprüfung erscheint im Log diese Zeile.
+
+```text
+alphadefeater3154 ist bereit für stjepanzweig
+```
+
+**Strg+C** beendet die Logansicht. Der Bot läuft im Hintergrund weiter. Jetzt kannst du die [erste Partie](#erste-partie) starten.
 
 ## Spielstärke
 
-`START_ELO` (Standard 1650) legt die anfängliche Stockfish-Spielstärke
-pro Gegner und Zeitkategorie fest. Stockfishs Elo-Schätzung ist nur ein
-Anhaltspunkt für die tatsächliche Spielstärke auf Lichess.
+Der Bot begrenzt Stockfish über `UCI_LimitStrength` und `UCI_Elo`. Während der Partie bleibt der Zielwert konstant. Die Tabelle zeigt, mit welchem Wert der Bot nach einer ersten Rapid-Partie weiterspielt.
 
-Gewinnt der Kollege, steigt der Zielwert für die nächste Partie um 50 Punkte.
-Gewinnt der Bot, sinkt er um 50 Punkte. Bei Remis bleibt er gleich.
-Die Grenzen gibt Stockfish über `UCI_Elo` vor. Das Volume `strength` speichert
-den angepassten Wert über Neustarts hinweg. Wer bereits eine ältere
-`.env` hat, kann `START_SKILL` durch `START_ELO=1650` ersetzen.
+| Ergebnis für StjepanZweig | Nächste Rapid-Partie | Erste Blitz-Partie |
+| --- | ---: | ---: |
+| Sieg | 1700 | 1650 |
+| Remis | 1650 | 1650 |
+| Niederlage | 1600 | 1650 |
+
+Die Anpassung beträgt jeweils 50 Punkte innerhalb der Grenzen der installierten Stockfish-Version. Stockfish-Elo und Lichess-Wertungen sind nur bedingt vergleichbar. Die ersten Partien helfen, einen passenden Wert zu finden.
+
+Das Docker-Volume `strength` enthält die gespeicherten Werte unter `/data/strength.json`. Die Datei entsteht nach der ersten Partie mit Sieger. Änderungen an `START_ELO` lassen gespeicherte Werte unverändert.
+
+## Betrieb
+
+Alle Befehle im Verzeichnis mit der [compose.yaml](compose.yaml) ausführen. Docker startet den Container nach einem Serverneustart automatisch, sofern du ihn vorher nicht gestoppt hast.
+
+| Aufgabe | Befehl |
+| --- | --- |
+| Status prüfen | `sudo docker compose ps -a` |
+| Letzte Meldungen lesen | `sudo docker compose logs --tail=50 chessbot` |
+| Gespeicherte Spielstärken anzeigen | `sudo docker compose exec chessbot cat /data/strength.json` |
+| Änderungen an der `.env` übernehmen | `sudo docker compose up -d --force-recreate` |
+| Bot stoppen und Spielstärken behalten | `sudo docker compose down` |
+| Bot wieder starten | `sudo docker compose up -d` |
+
+### Update aus GitHub
+
+Warte das Ende der laufenden Partie ab. Aktualisiere dann den Code und baue das Image neu.
+
+```bash
+git pull --ff-only
+sudo docker compose up -d --build
+sudo docker compose logs --tail=30 chessbot
+```
+
+> [!WARNING]
+> `docker compose down -v` löscht auch das Volume mit den gespeicherten Spielstärken.
+
+## Fehlerhilfe
+
+| Symptom | Was du prüfen kannst |
+| --- | --- |
+| Der Container startet wiederholt neu | Mit `sudo docker compose logs --tail=50 chessbot` die Startmeldung prüfen. Bei ungültigem Elo-Wert nennt der Bot den zulässigen Bereich. |
+| Lichess meldet 401 oder 403 | Token, Bot-Konto und Berechtigung `bot:play` prüfen. Nach einer Änderung der `.env` den Container neu erstellen. |
+| Die Herausforderung wird abgelehnt | Stimmen der angemeldete Spieler und `OPPONENT` überein? Mit Standard, ungewertet und 10+5 erneut versuchen. |
+| Lichess meldet 429 | Der Bot wartet im laufenden Betrieb 65 Sekunden. Lass ihn selbst erneut verbinden. |
+| Der geänderte Startwert hat keine Wirkung | Den gespeicherten Wert für Gegner und Zeitkategorie im Volume prüfen. |
 
 ## Lokale Tests
 
-Mit installiertem Stockfish und den Python-Paketen aus `requirements.txt`
-im Projektverzeichnis `python -m unittest -v` ausführen. Bei abweichendem
-Engine-Pfad die Umgebungsvariable `STOCKFISH` setzen. Die Tests simulieren
-Lichess und benötigen keinen Token.
+Die [Tests](test_bot.py) simulieren die Lichess-Ereignisse und lassen eine echte Stockfish-Engine einen Zug berechnen. Sie benötigen keinen API-Token.
+
+```bash
+sudo apt update
+sudo apt install -y python3-venv stockfish
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest -v
+```
+
+Standardmäßig startet der Bot Stockfish unter `/usr/games/stockfish`. Für einen anderen Installationsort setze die Umgebungsvariable `STOCKFISH` auf den vollständigen Pfad zur ausführbaren Datei.
