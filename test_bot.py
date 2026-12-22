@@ -297,3 +297,61 @@ class MemoryTests(unittest.TestCase):
         self.memory.save("c", "friend", "rapid", "white", "white", self.moves, 1650, 1600, 0)
         chat.finish("white", "white")
         self.assertIn("3 Damen", session.post.call_args.kwargs["data"]["text"])
+
+    @patch("banter.time.monotonic")
+    def test_commands(self, clock):
+        session = MagicMock()
+        chat = bot.Banter(session, "friend")
+        for gid, player, speed, winner in [
+            ("a", "friend", "rapid", "black"), ("b", "friend", "rapid", None),
+            ("c", "friend", "blitz", "white"), ("d", "other", "rapid", "white"),
+        ]:
+            self.memory.save(gid, player, speed, "white", winner, "", 1650, 1650, 0)
+        chat.start("new", self.memory, elo=1750, speed="rapid")
+        event = dict(username="Friend", room="player", text="!hilfe")
+        clock.return_value = 0
+        chat.listen(event | {"room": "spectator"})
+        chat.listen(event | {"username": "other"})
+        chat.listen(event | {"text": "!unknown"})
+        session.post.assert_not_called()
+        chat.listen(event)
+        help_text = session.post.call_args.kwargs["data"]["text"]
+        for command in ("!elo", "!bilanz", "!h2h", "!roast", "!ruhe"):
+            self.assertIn(command, help_text)
+        chat.listen(event)
+        session.post.assert_called_once()
+        for index, (command, expected) in enumerate([
+            (" !ELO ", "1750"), ("!bilanz", "Partien gesamt: 3"),
+            ("!h2h", "Rapid · Siege du gegen mich 1:0 · Remis: 1"),
+        ], start=1):
+            clock.return_value = 5 * index
+            chat.listen(event | {"text": command})
+            self.assertIn(expected, session.post.call_args.kwargs["data"]["text"])
+        clock.return_value = 20
+        chat.listen(event | {"text": "!roast"})
+        self.assertIn(session.post.call_args.kwargs["data"]["text"], LINES["middle"])
+        chat.listen(event | {"text": "!ruhe"})
+        clock.return_value = 30
+        chat.listen(event)
+        self.assertEqual(session.post.call_count, 5)
+        self.assertEqual(self.memory.sent("new"), {"mute"})
+
+    @patch("bot.stream")
+    def test_command_in_game_stream(self, stream):
+        engine = MagicMock()
+        engine.options = {"UCI_Elo": SimpleNamespace(min=1350, max=2850)}
+        session = MagicMock()
+        chat = bot.Banter(session, "friend")
+        stream.return_value = [
+            dict(type="gameFull", white={"id": "friend"}, rated=True, clock={},
+                 variant={"key": "standard"}, speed="rapid",
+                 state=dict(status="started", moves="", btime=60000, wtime=60000)),
+            dict(type="chatLine", username="friend", room="player", text="!elo"),
+            dict(type="chatLine", username="friend", room="player", text="!ruhe"),
+            dict(type="gameState", status="draw", moves=""),
+        ]
+        bot.play(session, engine, {"gameId": "xyz", "color": "black"}, {"friend"},
+                 self.memory, 1825, {"friend": chat})
+        session.post.assert_called_once()
+        self.assertIn("1825", session.post.call_args.kwargs["data"]["text"])
+        self.assertEqual(self.memory.profile("friend")["draws"], 1)

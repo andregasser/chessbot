@@ -16,13 +16,28 @@ Der Bot spielt eine Partie gleichzeitig. Er akzeptiert gewertete und ungewertete
 
 ## Sprüche im Spielerchat
 
-Der Bot wählt aus 125 Sprüchen und ergänzt sie mit persönlichen Kommentaren aus dem Gegnergedächtnis. Pro Partie gibt es bis zu sechs Nachrichten. Nach der Begrüßung kommentiert er bis zu viermal das Geschehen und verabschiedet sich passend zum Ergebnis.
+Der Bot wählt aus 125 Sprüchen und ergänzt sie mit persönlichen Kommentaren aus dem Gegnergedächtnis. Pro Partie gibt es bis zu sechs automatische Nachrichten. Nach der Begrüßung kommentiert er bis zu viermal das Geschehen und verabschiedet sich passend zum Ergebnis.
 
 Zwischen zwei Kommentaren im laufenden Spiel liegen mindestens 20 Sekunden und vier eigene Züge. Schachgebote, Rochaden und geschlagene Figuren haben Vorrang vor allgemeinen Sprüchen. Für eine geschlagene Dame gibt es eigene Kommentare.
 
 > Stark gespielt! Ich geh kurz in den Container und mach die Tür zu.
 
 Mit **`!ruhe`** im Spielerchat kann der Gegner die Sprüche für den Rest der Partie abschalten. Unter 30 Sekunden Restzeit auf einer der beiden Uhren lässt der Bot Kommentare während des Spiels aus. Die [Sprüche](banter.py) werden lokal ausgewählt.
+
+### Chatbefehle
+
+Mit `TRASH_TALK=true` kann der aktuelle Gegner im **Spielerchat** während der Partie folgende Befehle senden. Zuschauer können sie nicht auslösen.
+
+| Befehl | Antwort |
+| --- | --- |
+| `!hilfe` | Übersicht der Befehle |
+| `!bilanz` | Eigene Siege, Remis und Niederlagen über alle Zeitkategorien |
+| `!h2h` | Siege des Spielers und des Bots im direkten Vergleich sowie Remis in der aktuellen Zeitkategorie |
+| `!elo` | Aktuell eingestellter Stockfish-Elo-Wert |
+| `!roast` | Ein zusätzlicher Spruch auf Bestellung |
+| `!ruhe` | Alle Chatnachrichten des Bots bis zum Ende der Partie abschalten |
+
+Die Bilanz umfasst nur abgeschlossene Partien im lokalen Gegnergedächtnis. Antworten zählen zusätzlich zu den automatischen Nachrichten. Nach einer Antwort ignoriert der Bot fünf Sekunden lang weitere Befehle. `!ruhe` wirkt immer sofort.
 
 ## Installation auf Ubuntu
 

@@ -111,6 +111,14 @@ class Memory:
         stats["three_wins"] = [r[0] for r in recent] == ["win"] * 3
         return stats
 
+    def score(self, opponent, speed):
+        return self.db.execute("""
+            SELECT count(*) FILTER (WHERE result='win') AS wins,
+                   count(*) FILTER (WHERE result='loss') AS losses,
+                   count(*) FILTER (WHERE result='draw') AS draws
+            FROM games WHERE opponent=? AND speed=?
+        """, (opponent, speed)).fetchone()
+
     def recent_lines(self, opponent, slot):
         return [r[0] for r in self.db.execute("""
             SELECT line FROM messages WHERE opponent=? AND (slot=? OR slot GLOB ?)

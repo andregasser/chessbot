@@ -93,10 +93,10 @@ def play(session, engine, game, players, memory, start, chats=None):
             chat = chats.get(opponent) if chats else None
             speed = event["speed"]
             record = memory.strength(opponent, speed)
-            if chat:
-                chat.start(gid, memory, record.get("opponent_losses", 0))
             bounds = engine.options["UCI_Elo"]
             elo = max(bounds.min, min(bounds.max, record.get("elo", start)))
+            if chat:
+                chat.start(gid, memory, record.get("opponent_losses", 0), elo=elo, speed=speed)
             engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
             print(f"Partie {gid}, Stockfish-Elo {elo}")
             state = event["state"]

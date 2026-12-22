@@ -160,13 +160,16 @@ class Banter:
         self.opponent = opponent
         self.game_id = None
 
-    def start(self, game_id, memory=None, losses=0):
+    def start(self, game_id, memory=None, losses=0, *, elo=None, speed=None):
         # Keep muted and sent messages across stream reconnects.
         if self.game_id != game_id:
             self.game_id = game_id
             self.memory = memory
             self.stats = memory.profile(self.opponent) if memory else {}
             self.losses = losses
+            self.elo = elo
+            self.speed = speed
+            self.next_reply = 0
             self.sent = memory.sent(game_id) if memory else set()
             self.muted = "mute" in self.sent
             self.next_line = 0
@@ -175,11 +178,42 @@ class Banter:
             self.used = set()
 
     def listen(self, event):
-        if (event["room"] == "player" and event["username"].lower() == self.opponent
-                and event["text"].strip().lower() == "!ruhe"):
+        if self.muted or event["room"] != "player" or event["username"].lower() != self.opponent:
+            return
+        command = event["text"].strip().lower()
+        if command == "!ruhe":
             self.muted = True
             if self.memory:
                 self.memory.remember(self.game_id, "mute", self.opponent, "")
+            return
+        if not command.startswith("!") or time.monotonic() < self.next_reply:
+            return
+        reply = self.reply(command)
+        if reply:
+            self.next_reply = time.monotonic() + 5
+            self.next_line = time.monotonic() + 20
+            self.send(reply)
+
+    def reply(self, command):
+        if command == "!hilfe":
+            return ("!bilanz gesamt · !h2h diese Zeitklasse · !elo Spielstärke · "
+                    "!roast auf eigene Gefahr · !ruhe stumm bis Partieende")
+        if command == "!elo":
+            return f"Stockfish spielt heute mit {self.elo} Elo. Die Ausreden sind unbegrenzt."
+        if command == "!bilanz":
+            s = self.stats
+            if not s["games"]:
+                return "Unsere erste Partie. Noch kannst du behaupten, du wärst gegen mich ungeschlagen."
+            return (f"Partien gesamt: {s['games']} · Deine Siege: {s['wins']} · "
+                    f"Remis: {s['draws']} · Deine Niederlagen: {s['losses']}")
+        if command == "!h2h":
+            score = self.memory.score(self.opponent, self.speed)
+            return (f"{self.speed.capitalize()} · Siege du gegen mich "
+                    f"{score['wins']}:{score['losses']} · Remis: {score['draws']}")
+        if command == "!roast":
+            line = self.pick("middle", "middle", ())
+            self.used.add(line)
+            return line
 
     def greetings(self):
         if not self.stats:
@@ -226,6 +260,10 @@ class Banter:
         self.sent.add(slot)
         self.used.add(line)
         self.next_line = time.monotonic() + 20
+        if self.send(line) and self.memory:
+            self.memory.remember(self.game_id, slot, self.opponent, line)
+
+    def send(self, line):
         try:
             with self.session.post(
                 f"https://lichess.org/api/bot/game/{self.game_id}/chat",
@@ -233,11 +271,11 @@ class Banter:
                 timeout=1,
             ) as response:
                 response.raise_for_status()
-            if self.memory:
-                self.memory.remember(self.game_id, slot, self.opponent, line)
+            return True
         except requests.RequestException as error:
             self.muted = True
             print("Chat für diese Partie deaktiviert", type(error).__name__)
+            return False
 
     def after_move(self, board, state):
         if self.muted or min(state["wtime"], state["btime"]) < 30000:
