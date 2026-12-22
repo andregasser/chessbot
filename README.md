@@ -1,6 +1,6 @@
 # ♞ Chessbot für Lichess
 
-[**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke nach jeder entschiedenen Partie an. Für Blitz, Rapid und Classical merkt er sich jeweils einen eigenen Wert.
+[**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke an die Ergebnisse seines Gegners an. Für Blitz, Rapid und Classical merkt er sich jeweils den Elo-Wert und die laufende Niederlagenserie.
 
 [Installation](#installation-auf-ubuntu) · [Erste Partie](#erste-partie) · [Spielstärke](#spielstärke) · [Betrieb](#betrieb) · [Fehlerhilfe](#fehlerhilfe)
 
@@ -73,11 +73,15 @@ Der Bot begrenzt Stockfish über `UCI_LimitStrength` und `UCI_Elo`. Während der
 | --- | ---: | ---: |
 | Sieg | 1700 | 1650 |
 | Remis | 1650 | 1650 |
-| Niederlage | 1600 | 1650 |
+| Erste Niederlage | 1650 | 1650 |
+
+Ein Sieg von StjepanZweig erhöht die Bot-Elo sofort um 50. Erst **drei Niederlagen von StjepanZweig in Folge** senken sie um 50. Danach beginnt die Zählung von vorn. Ein Sieg oder Remis beendet die Serie. Abgebrochene Partien ohne Sieger zählen nicht.
+
+Beispiel für vier Rapid-Partien ab 1650 Elo: Nach einem Sieg von StjepanZweig steigt der Wert auf 1700. Nach zwei Niederlagen bleibt er bei 1700. Nach der dritten sinkt er auf 1650.
 
 Die Anpassung beträgt jeweils 50 Punkte innerhalb der Grenzen der installierten Stockfish-Version. Stockfish-Elo und Lichess-Wertungen sind nur bedingt vergleichbar. Die ersten Partien helfen, einen passenden Wert zu finden.
 
-Das Docker-Volume `strength` enthält die gespeicherten Werte unter `/data/strength.json`. Die Datei entsteht nach der ersten Partie mit Sieger. Änderungen an `START_ELO` lassen gespeicherte Werte unverändert.
+Das Docker-Volume `strength` enthält die gespeicherten Werte unter `/data/strength.json`. Die Serie bleibt bei Neustarts erhalten. Bei älteren Einträgen beginnt die Zählung bei null. Änderungen an `START_ELO` lassen gespeicherte Werte unverändert.
 
 ## Betrieb
 

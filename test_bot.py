@@ -32,11 +32,51 @@ class Tests(unittest.TestCase):
 
     def test_elo(self):
         bounds = SimpleNamespace(min=1350, max=2850)
-        for elo, winner, expected in [
-            (1650, "white", 1600), (1650, "black", 1700), (1650, None, 1650),
-            (1370, "white", 1350), (2830, "black", 2850)
+        elo, losses = 1650, 0
+        for winner, expected in [
+            ("black", (1700, 0)), ("white", (1700, 1)), ("white", (1700, 2)),
+            ("white", (1650, 0)), ("white", (1650, 1)), (None, (1650, 0)),
+            ("white", (1650, 1)), ("black", (1700, 0)),
         ]:
-            self.assertEqual(bot.adjust(elo, winner, "white", bounds), expected)
+            elo, losses = bot.adjust(elo, losses, winner, "white", bounds)
+            self.assertEqual((elo, losses), expected)
+        self.assertEqual(bot.adjust(1370, 2, "white", "white", bounds), (1350, 0))
+        self.assertEqual(bot.adjust(2830, 1, "black", "white", bounds), (2850, 0))
+
+    @patch("bot.stream")
+    def test_result_counted_once(self, stream):
+        engine = MagicMock()
+        engine.options = {"UCI_Elo": SimpleNamespace(min=1350, max=2850)}
+        game = {"gameId": "abc", "color": "white"}
+        stream.return_value = [
+            dict(type="gameFull", black={"id": "friend"}, rated=False,
+                 variant={"key": "standard"}, speed="rapid", clock={},
+                 state=dict(status="mate", winner="white"))
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "strength.json"
+            path.write_text(json.dumps({"friend/rapid": {"elo": 1800, "game": "old"}}))
+            bot.play(None, engine, game, "friend", path, 1650)
+            engine.configure.assert_called_with({"UCI_LimitStrength": True, "UCI_Elo": 1800})
+            result = json.loads(path.read_text())
+            self.assertEqual(result["friend/rapid"],
+                             {"elo": 1800, "game": "abc", "opponent_losses": 1})
+            bot.play(None, engine, game, "friend", path, 1650)
+            self.assertEqual(json.loads(path.read_text()), result)
+
+            event = stream.return_value[0]
+            for gid, status, expected in [
+                ("b", "aborted", (1800, 1)), ("c", "mate", (1800, 2)),
+                ("d", "draw", (1800, 0)), ("e", "mate", (1800, 1)),
+                ("f", "stalemate", (1800, 0)), ("g", "mate", (1800, 1)),
+                ("h", "mate", (1800, 2)), ("i", "mate", (1750, 0)),
+            ]:
+                event["state"] = {"status": status}
+                if status == "mate":
+                    event["state"]["winner"] = "white"
+                bot.play(None, engine, game | {"gameId": gid}, "friend", path, 1650)
+                saved = json.loads(path.read_text())["friend/rapid"]
+                self.assertEqual((saved["elo"], saved["opponent_losses"]), expected)
 
     @patch("bot.post")
     @patch("bot.stream")

@@ -19,10 +19,14 @@ def allowed(challenge, opponent):
     )
 
 
-def adjust(elo, winner, color, bounds):
+def adjust(elo, losses, winner, color, bounds):
     if not winner:
-        return elo
-    return max(bounds.min, min(bounds.max, elo + (-50 if winner == color else 50)))
+        return elo, 0
+    if winner != color:
+        return min(bounds.max, elo + 50), 0
+    if losses + 1 >= 3:
+        return max(bounds.min, elo - 50), 0
+    return elo, losses + 1
 
 
 def choose(engine, state, color, game_id):
@@ -74,13 +78,18 @@ def play(session, engine, game, opponent, path, start):
             continue
 
         if state["status"] != "started":
-            if state.get("winner") and record.get("game") != gid:
-                elo = adjust(elo, state["winner"], color, bounds)
-                data[key] = {"elo": elo, "game": gid}
+            winner = state.get("winner")
+            if record.get("game") == gid:
+                return
+            if winner or state["status"] in {"draw", "stalemate"}:
+                elo, losses = adjust(
+                    elo, record.get("opponent_losses", 0), winner, color, bounds
+                )
+                data[key] = {"elo": elo, "opponent_losses": losses, "game": gid}
                 temp = path.with_suffix(".json.tmp")
                 temp.write_text(json.dumps(data))
                 temp.replace(path)
-                print(f"Nächste Stockfish-Elo für {key} = {elo}")
+                print(f"Nächste Stockfish-Elo für {key} = {elo}, Niederlagen des Gegners {losses}/3")
             return
         if previous != state["moves"]:
             previous = state["moves"]
