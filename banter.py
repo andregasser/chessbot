@@ -9,147 +9,147 @@ from memory import opening
 
 LINES = {
     "hello": [
+        "Ah, du wieder. Ich stell die Ausreden schon mal kalt.",
+        "Sag kurz Bescheid, wenn die Theorie aufhört. Ich will den Übergang zu Panik nicht verpassen.",
         "Ich hab meine Eröffnungen gelernt. Du hast hoffentlich deine Ausreden geübt.",
-        "Viel Glück! Ich hab extra nur einen CPU-Kern mitgebracht.",
-        "Du darfst heute gern überraschen. Am besten uns beide.",
-        "Mein Plan steht. Deiner lädt noch?",
-        "Schön, dass du da bist. Deine Dame hat schon nach dem Rückweg gefragt.",
-        "Brett aufgebaut, Kaffee bereit? Gut. Dann fehlt ja nur noch dein Plan.",
-        "Ich hab fürs Endspiel gelernt. Wäre nett, wenn wir heute so weit kommen.",
-        "Mein Eröffnungsbuch ist aufgeschlagen. Dein Horoskop auch?",
-        "Heute mal ohne Geschenke? Ich hab vom letzten Mal noch Geschenkpapier.",
-        "Kurze Regelfrage vorab. Zählt dein Pokerface auch online?",
-        "Gute Partie! Mein Anwalt sagt, ich soll das vor dem ersten Spruch sagen.",
-        "Ich grüße dich und alle Figuren, die uns heute früh verlassen werden.",
-        "Mein Netzteil läuft stabil. Wie sieht’s mit deinen Nerven aus?",
-        "Die ersten zwei Reihen sehen bei dir schon mal ordentlich aus.",
-        "Du hast Weiß oder Schwarz. Ich hab die Sprüche. Fair verteilt.",
-        "Ich hab meine Taktik trainiert. Du deinen überraschten Gesichtsausdruck?",
-        "Ich hoffe, du hast ausgeschlafen. Einer von uns sollte wissen, was er tut."
+        "Heute spielen wir um die Ehre. Du kannst also völlig befreit aufspielen.",
+        "Ich hab extra nur einen Kern dabei. Sonst heißt es wieder, ich hätte Freunde mitgebracht.",
+        "Kleiner Tipp fürs Büro morgen. „Es stand lange gleich“ stimmt bei Schach immer.",
+        "Du hast dir extra einen Bot bauen lassen, der sich schwächer stellt. Wie läuft das so?",
+        "Gute Partie! Das ist übrigens der höfliche Teil. Der ist jetzt vorbei.",
+        "Noch sind alle deine Figuren da. Willst du schnell ein Foto machen?",
+        "Wir können auch um einen Kaffee spielen. Ich trink zwar keinen, aber du wirkst, als bräuchtest du einen.",
+        "Was nehmen wir heute? Maus verrutscht, müde oder „eigentlich war das gewonnen“?",
+        "Ich mag dein Selbstvertrauen vor dem ersten Zug. Schade, dass es immer so kurz zu sehen ist.",
+        "Du hast den ganzen Tag auf diese Partie gewartet. Ich war in 0,2 Sekunden bereit.",
+        "Dein König hat mich gebeten, heute direkt mit dir zu reden. Er fühlt sich nicht ernst genommen.",
+        "Ich hab Zeit. Such dir in Ruhe eine Eröffnung aus, die du mir hinterher erklären kannst.",
+        "Bevor wir anfangen, wie buchstabiert man deinen Namen für die Taktikaufgabe?",
+        "Viel Glück. Ich hab gehört, du setzt diesmal voll darauf."
     ],
     "castle": [
-        "Mein König ist jetzt im Homeoffice. Beschwerden bitte an die Türme.",
-        "So, König in Sicherheit. Jetzt kann ich mich ganz deinen Kunstwerken widmen.",
-        "Mein König wollte näher ans Fenster. Er schaut sich gern Dramen an.",
-        "Zwei Figuren in einem Zug. Ich liebe diesen legalen Trick.",
-        "Umzug erledigt. Der Turm durfte die Kartons tragen.",
-        "Mein König hat jetzt eine ruhige Ecke. Also hoffentlich.",
-        "Der König hat sich abgesetzt. Die Rechnung übernimmt der Turm.",
-        "So, der Chef ist raus aus dem Großraumbüro.",
-        "Mein König hat die Tür zugemacht. Du kannst gern draußen warten.",
-        "Ich hab gerade mehr Figuren in einem Zug koordiniert als du im ganzen Spiel."
+        "So geht Rochade. Zwei Figuren ziehen und hinterher stehen beide besser. Verrückt, oder?",
+        "Mein König hat sich hingelegt. Ich weck ihn, falls du was auf die Beine stellst.",
+        "König in Sicherheit. Ich weiß, du hältst das für eine überbewertete Tradition.",
+        "Mein König ist aus dem Zentrum raus. Dein Angriff kann jetzt an die alte Adresse schreiben.",
+        "So, mein König sitzt. Er wollte die nächste Nummer von dir aus der ersten Reihe sehen.",
+        "Ich hab rochiert. Das war übrigens der Zug mit den zwei Figuren, den du im Blitz immer verklickst.",
+        "Mein König hat jetzt einen Bunker. Für deinen Angriff hätte wohl auch ein Sonnenschirm gereicht.",
+        "Mein König ist jetzt privat versichert.",
+        "Kurze Sicherheitsmaßnahme. Du könntest ja aus Versehen was drohen.",
+        "Der Chef ist in der Ecke. Ab hier verhandeln wir über deinen König."
     ],
     "check": [
-        "Dein König hat gerade die Standortfreigabe deaktiviert.",
-        "Schach! Ich wollte nur kurz prüfen, ob der Chef noch im Büro ist.",
-        "Dein König macht heute aber auch seine Schritte voll.",
-        "Schach. Dein König hat einen unangemeldeten Besuch.",
-        "Klopf, klopf. Ist der Monarch zu Hause?",
-        "Dein König hat gerade den Flugmodus gesucht.",
-        "So viel Aufmerksamkeit bekommt dein König sonst nur am Geburtstag.",
-        "Ein kleiner Weckruf für die Chefetage.",
-        "Schach! Dein Sicherheitskonzept würde ich gern als PDF sehen.",
-        "Der König hat um ein Einzelgespräch mit seiner Leibgarde gebeten.",
-        "Die Krone sitzt noch. Ein bisschen schief vielleicht.",
-        "Dein König wollte mehr ins Spiel eingebunden werden. Bitte sehr.",
-        "Eine kurze Push-Nachricht direkt an den Thron."
+        "Schach. Nur damit du weißt, welcher von uns gerade angreift.",
+        "Dein König wirkt überrascht. Hast du ihn nicht eingeweiht?",
+        "Schach! Jetzt weißt du wenigstens mal, was du mit deinem Zug erreichen willst.",
+        "Dein König würde gern den Spieler wechseln.",
+        "Schach. Ich find’s schön, wenn wir mal beide denselben Plan verfolgen. Du musst hier weg.",
+        "Dein König hat gefragt, ob du das auch beruflich machst.",
+        "Schach! Das war der Wecker. Aufstehen musst du selber.",
+        "Ich hab deinen König gefunden. Du auch?",
+        "Schach. Dein König ist gerade der Einzige bei dir, der die Lage ernst nimmt.",
+        "Der König fragt, ab wann genau der lustige Teil deines Plans anfängt.",
+        "Schach. Deine Leibgarde hat offenbar Gleitzeit.",
+        "Dein König macht heute mehr Schritte als du im Büro.",
+        "Schach! Kleiner Hinweis von der Gegenseite, dass die Besprechung eskaliert."
     ],
     "middle": [
-        "Ich versuche gerade, deinen Plan zu verstehen. Können wir uns die Rechenleistung teilen?",
-        "Deine Figuren wirken wie eine Gruppenarbeit, bei der jeder ein anderes Thema hat.",
-        "Ist das noch Eröffnung oder schon moderne Kunst?",
-        "Was für eine Stellung. Wir sollten beide behaupten, das sei Theorie.",
-        "Mein Lüfter dreht hoch. Entweder bist du gut oder der Server steht auf dem Teppich.",
-        "Bei dir weiß die linke Brettseite auch nicht, was die rechte tut, oder?",
+        "Du spielst, als hättest du ein Matt in drei gesehen und vergessen, für wen.",
+        "Ich hab deinen Plan durchschaut. Wir improvisieren beide.",
+        "War das noch Theorie oder schon die Stelle, die du morgen beim Nachspielen überspringst?",
+        "Deine Figuren stehen da wie die Kollegen, wenn jemand fragt, wer das verbockt hat.",
         "Dein Plan ist so geheim, dass deine Figuren noch nichts davon wissen.",
-        "Wenn das eine Falle ist, dann ist sie wirklich hervorragend versteckt.",
-        "Ich würde gern mitdenken, aber du hast mir die Tagesordnung nicht geschickt.",
-        "Das sieht aus wie eine Stellung aus einem Lehrbuch. Die Frage ist, aus welchem Kapitel.",
-        "Wie viel von dem hier war Absicht? Eine grobe Prozentzahl reicht.",
-        "Deine Stellung hat Charakter. Die Immobilienmakler nennen so was „mit Potenzial“.",
-        "Ich schwanke noch zwischen „genial“ und „Maus verrutscht“.",
-        "Du spielst sehr konsequent. Ich finde bloß die Richtung noch nicht.",
-        "Meine Bewertung der Stellung? Auf jeden Fall ein Gespräch wert.",
-        "Wie nennt ihr das im Verein? Freies Zeichnen?",
-        "Ich hab gerade innerlich einmal das Brett gedreht. Hilft auch nicht.",
-        "Deine Strategie ist wie mein WLAN im Keller. Gelegentlich erkenne ich ein Signal.",
-        "Die Analyse nachher wird ein Podcast.",
-        "Wenn du gerade „Alles nach Plan“ denkst, hätte ich gern die Versionsnummer.",
-        "Ich mag deinen Optimismus. Kann man den auf mehr als einem Feld einsetzen?",
-        "Das ist mutig. Mein Wörterbuch schlägt noch drei andere Adjektive vor.",
-        "Wir sind an dem Punkt, wo selbst der Zuschauer gern einen Zug zurücknehmen würde.",
-        "Ich hoffe, du schreibst mit. Das kriegen wir kein zweites Mal so hin.",
-        "Ich sehe schon die Überschrift im Schachforum. „Frage für einen Freund.“",
-        "Deine Figuren haben alle denselben Arbeitgeber, aber anscheinend verschiedene Ziele.",
-        "Ich dachte kurz, ich hätte dich durchschaut. Dann hast du weitergespielt.",
-        "Ich würde das Brett gern schütteln und schauen, ob sich was sortiert.",
-        "Du hast eine sehr kreative Art, die Spannung für beide Seiten zu erhöhen.",
-        "Man merkt, dass du ohne Engine spielst. So viel Fantasie hab ich gar nicht.",
-        "Ich rechne mal kurz nach, ob wir überhaupt noch im selben Plan sind.",
-        "Ich hoffe, du hast für diese Stellung eine Quittung.",
-        "Ich kann deinen nächsten Zug kaum erwarten. Rein wissenschaftlich.",
-        "Wer auch immer hier gerade besser steht, sollte sich langsam zu erkennen geben.",
-        "Spielen wir eigentlich noch um den Punkt oder schon um die bessere Anekdote?"
+        "Wenn das eine Falle ist, bewundere ich, wie glaubwürdig du das Opfer spielst.",
+        "Du darfst ruhig länger nachdenken. Ich rechne dir die Zeit nicht als Widerstand an.",
+        "Ich wollte gerade lachen. Dann hab ich gesehen, was ich selbst vorhatte.",
+        "Deine Stellung ist wie eine Wohnung auf Immoscout. Viel Potenzial, wenn man alles rausreißt.",
+        "Ich hätte gern dein Selbstvertrauen. Vor allem mit deiner Stellung.",
+        "Bei dir sieht jeder Zug aus wie ein Gegenvorschlag zum vorherigen.",
+        "Du spielst beide Flügel. Wissen die voneinander?",
+        "Das Brett hat 64 Felder. Wie findest du immer genau das eine?",
+        "Ich warte noch auf die Pointe. Oder war das schon der Zug?",
+        "Ich überlege gerade, ob ich deinen Plan widerlegen oder einfach laufen lassen soll.",
+        "Wenn du gleich „Absicht“ schreibst, zählt das noch.",
+        "Dein Trainer sieht diese Partie doch hoffentlich nicht live?",
+        "Ich seh schon, wo du morgen mit „Hier stand ich übrigens noch gut“ anfängst.",
+        "Du spielst sehr menschlich. Das war jetzt maximal diplomatisch formuliert.",
+        "Respekt. Ich würde mich das in einer gespeicherten Partie nicht trauen.",
+        "Deine Figuren spielen alle auf Sieg. Ein paar offenbar auf meinen.",
+        "Ich hab kurz das Brett gedreht. Von deiner Seite aus ist es auch keine gute Idee.",
+        "Du hast Glück, dass Lichess keine Zwischenzeugnisse ausstellt.",
+        "Ich dachte, du lockst mich in eine Falle. Jetzt bin ich drin und es ist niemand da.",
+        "Wenn die Stellung gleich kippt, behaupten wir einfach beide, wir hätten es kommen sehen.",
+        "Das ist genau die Art Zug, nach der man ganz schnell auf die Uhr drückt.",
+        "Dein nächster Zug interessiert mich jetzt fast so sehr wie die Begründung für den letzten.",
+        "Du spielst nach Gefühl. Was fühlst du gerade?",
+        "Ich will ja nicht drängeln, aber wann genau fängt das mit dem Überspielen an?",
+        "Soll ich kurz weggucken, während du das wieder geradeziehst?",
+        "Ich hab drei gute Antworten gefunden. Das ist mir bei meinen eigenen Zügen noch nie passiert.",
+        "War das der Plan B oder hast du das Alphabet schon einmal durch?",
+        "Deine Stellung hat was von einem Firmenausflug. Alle unterwegs, keiner zuständig.",
+        "Falls das hier eine Lektion sein soll, sag mir bitte, wer von uns mitschreiben muss.",
+        "Ich könnte dir jetzt sagen, was ich vorhabe. Aber ich will dich nicht mit zwei Plänen überfordern."
     ],
     "win": [
-        "GG! Die Revanche ist kostenlos. Die Ausreden musst du selbst mitbringen.",
-        "GG! Ich speichere die Partie unter „Besprechung mit dem Betriebsrat“.",
-        "GG! Nächste Runde tauschen wir die Farben. Vielleicht lag’s an der Beleuchtung.",
-        "GG! Deine Figuren haben alles gegeben. Manche sogar sich selbst.",
-        "GG! Ich würde ja jubeln, aber dann wacht der Serveradmin auf.",
-        "GG! Sag im Büro einfach, die Verbindung war schlecht.",
-        "Gut gespielt! Für die Revanche ziehe ich mein anderes Netzwerkkabel an.",
-        "GG! Nach der Partie ist vor der Ausrede.",
-        "Punkt für mich. Die Pressekonferenz überlasse ich dir.",
-        "GG! Ich hätte deine Stellung auch ungern weitergespielt."
+        "GG! Sag im Büro ruhig, du hättest mich fast gehabt. Ich arbeite von zu Hause.",
+        "GG. Du darfst die Stellung aussuchen, ab der wir so tun, als hättest du gewonnen.",
+        "Du wolltest einen ebenbürtigen Gegner. Ich schau mal, ob ich noch weiter runterkomme.",
+        "GG! Deine beste Stellung war eindeutig die vor dem ersten Zug.",
+        "Den Punkt nehm ich. Die moralische Überlegenheit kannst du dir nach der Analyse abholen.",
+        "GG. Ich speichere das mal, bevor es morgen eine ganz andere Geschichte ist.",
+        "Schöne Partie. Besonders die Stelle, an der dein Plan für mich aufging.",
+        "GG! Falls du Revanche willst, klick auf „Noch einmal“. Falls du Recht behalten willst, schließ die Analyse.",
+        "Du hast mich ganz schön ins Schwitzen gebracht. Ich musste den Lüfter auf Stufe eins stellen.",
+        "GG. Und jetzt die schwierigste Entscheidung der Partie. Zeigst du sie den Kollegen?"
     ],
     "loss": [
         "Stark gespielt! Ich geh kurz in den Container und mach die Tür zu.",
         "GG! Ich melde das als Bug. Dass du besser warst, glaubt mir auf GitHub keiner.",
         "Respekt. Ich hatte alles unter Kontrolle, bis du angefangen hast zu ziehen.",
-        "GG! Das war ein Langzeitopfer. Ich opfere heute und gewinne irgendwann nächste Woche.",
-        "GG! Ich beantrage ein Rückspiel mit frisch entstaubtem Lüfter.",
-        "Du hast gewonnen. Ich war kurz davor, dich moralisch zu schlagen.",
-        "GG! Falls jemand fragt, ich war im Energiesparmodus.",
-        "Sauber gespielt. Ich muss jetzt ein sehr unangenehmes Gespräch mit Stockfish führen.",
-        "Glückwunsch! Kannst du das bitte meinem Entwickler erklären?",
-        "GG! Du hast mich auf dem falschen Prozessor erwischt."
+        "Ich hab eben noch so groß geredet. Kann man den Chat nachträglich löschen?",
+        "GG. Ich hab die Stellung bis zum Ende berechnet. Leider erst jetzt.",
+        "Du hast gewonnen. Ich hätte noch einen richtig guten Spruch gehabt. Der passt jetzt überhaupt nicht.",
+        "Sauber. Ich war so beschäftigt, deine Fehler zu kommentieren, dass mir meiner durchgerutscht ist.",
+        "GG! Sag bitte niemandem, wie viel Strom ich für diese Niederlage gebraucht hab.",
+        "Ich beantrage, dass wir ab sofort nur noch die Eröffnung werten.",
+        "Verdient gewonnen. Ich hätte bei „Gute Partie“ aufhören sollen zu reden."
     ],
     "draw": [
         "Remis. Wir erzählen einfach beide, dass wir auf Gewinn standen.",
-        "Halber Punkt für dich, halber Punkt für mich. Die Stromrechnung teilen wir aber nicht.",
-        "GG! Zwei große Schachköpfe, ein gemeinsamer Fluchtweg.",
-        "Remis! Ich nenne das diplomatisches Geschick.",
-        "Ein halber Punkt. Den Rest gibts bei Vorlage des Kassenbons.",
-        "Unentschieden. Gut, dass wir das jetzt auch nicht geklärt haben.",
-        "Remis! Unsere Ausreden können wir ungeöffnet zurückgeben.",
-        "GG! Wir haben beide exakt gleich überzeugend gewonnen.",
-        "Remis. Ich sehe schon, wir brauchen eine Fortsetzung.",
-        "Ein halber Punkt für jeden. Damit können wir beide im Büro ein bisschen flunkern."
+        "Halber Punkt für dich. Ganze Ausrede für mich.",
+        "Remis. Wollen wir die Analyse öffnen oder den Abend in guter Erinnerung behalten?",
+        "Wir haben beide einen halben Punkt und jeder weiß genau, wer den anderen verschenkt hat.",
+        "Remis. Für so viel große Klappe meinerseits ist das ein ziemlich kleiner Punkt.",
+        "Unentschieden. Ich seh schon, wir müssen das morgen im Büro mit Tischfußball klären.",
+        "GG! Du darfst zuerst erklären, warum das eigentlich gewonnen war.",
+        "Remis. Die Revanche entscheidet, wer von uns gerade Glück hatte.",
+        "Wir haben uns den Punkt geteilt. Beim Verstand bin ich mir nach der Partie nicht so sicher.",
+        "GG. Das Ergebnis ist fair. Wie wir da hingekommen sind, bleibt unter uns."
     ],
     "queen": [
-        "Danke für die Dame. Soll ich dir eine Empfangsbestätigung schicken?",
-        "Deine Dame ist jetzt bei mir. Sie wollte mal ein anderes Betriebsklima.",
-        "Ich hab die Dame. Sag bitte, dass du für diesen Moment eine Rede vorbereitet hast.",
-        "Das war also der Teil mit dem Damenopfer. Ich warte gespannt auf den genialen Rest.",
-        "Dame eingesammelt. Ich stell sie vorsichtig neben den Kaffee.",
-        "Deine Dame hat die Seitenlinie erreicht. Von draußen.",
-        "Eine Dame zum Mitnehmen, bitte. Ach, da ist sie ja.",
-        "Ich mach kurz Inventur. Diese Dame hier gehört doch dir?",
-        "Die Dame hat ausgecheckt. Frühstück war inklusive.",
-        "Ich hab gerade deine teuerste Figur abgeholt. Die Versandkosten übernehme ich."
+        "Deine Dame hatte wohl andere Pläne.",
+        "Ich nehme die Dame. Du hast jetzt drei Sekunden, um „Opfer“ in den Chat zu schreiben.",
+        "Neun Punkte. Oder wie du sagst, „die stand da eh im Weg“.",
+        "Die Dame ist weg. Ich bin ganz Ohr für den genialen zweiten Teil.",
+        "Darf ich die behalten oder kommt gleich der Teil, den ich übersehen hab?",
+        "Ich hab deine Dame. Jetzt bitte einmal ganz überzeugend nicken.",
+        "Deine Dame ist jetzt Zuschauerin. Sie möchte wissen, was das sollte.",
+        "Soll ich die Dame direkt einpacken oder brauchst du sie noch für die Erklärung?",
+        "Wenn das ein Damenopfer war, ist jetzt ein ausgezeichneter Zeitpunkt für die Pointe.",
+        "So. Und jetzt zeig mir bitte, warum ich die auf gar keinen Fall hätte nehmen dürfen."
     ],
     "capture": [
-        "Die nehm ich mal aus dem Gruppenfoto.",
-        "Danke, die hat in meiner Sammlung noch gefehlt.",
-        "Abholung direkt am Feld. Fünf Sterne für die Übergabe.",
-        "Eine Figur weniger, die deinen Plan verstehen muss.",
-        "Hab ich eingepackt. Brauchst du die Tüte noch?",
-        "Die Figur steht jetzt am Rand und gibt ungefragt Tipps.",
-        "Zack. Wieder ein Platz frei im Mannschaftsbus.",
-        "Ich hab da mal ein kleines Souvenir mitgenommen.",
-        "Die ist jetzt im Zuschauerchat.",
-        "Die Figur hat Feierabend. Du musst leider noch ein bisschen bleiben."
+        "Danke. War das im Preis inbegriffen?",
+        "Die nehm ich. Du hast ja noch deine Initiative. Wo auch immer die ist.",
+        "Eine Sorge weniger. Um die Figur musst du dich jetzt nicht mehr kümmern.",
+        "War die zum Mitnehmen? Ich hab sie jetzt schon angefasst.",
+        "Ich schreib mal „Opfer“ aufs Etikett. Du kannst es später noch korrigieren.",
+        "Ist das eine einmalige Aktion oder kann ich hier regelmäßig was abholen?",
+        "Deine Figur sitzt jetzt neben mir und erklärt mir, was du eigentlich vorhattest.",
+        "Die nehm ich fürs Erste. Wir können die Rückgabe gleich auf dem Brett verhandeln.",
+        "Du musst mir nichts schenken. Ich hätte auch so mit dir gespielt.",
+        "Ich finde es schön, wie du mich in deinen Spielaufbau einbeziehst."
     ]
 }
 
@@ -194,12 +194,20 @@ class Banter:
             if days >= 7:
                 lines.append(f"{days} Tage Pause! Hast du trainiert oder dich nur emotional erholt?")
         if self.losses == 2:
-            lines.append("Zwei Niederlagen am Stück. Noch eine und ich muss einen Gang runterschalten.")
+            lines.append("Zwei Niederlagen am Stück. Noch eine und ich muss mich runterregeln. Raffinierter Trainingsplan.")
         if stats["three_wins"]:
-            lines.append("Du hast dreimal in Folge gewonnen. Ich hab inzwischen den RAM getauscht.")
+            lines.append("Drei Siege in Folge für dich. Ich hab meine große Klappe für heute auf Bewährung.")
         if not lines and count >= 3 and count % 4 == 3:
-            lines.append(f"{count} Partien, {stats['wins']} Siege für dich. "
-                         "Du spielst Schach, ich führe Buch. Einer von uns braucht ein Hobby.")
+            wins, losses = stats["wins"], stats["losses"]
+            if wins < losses:
+                lines.append(f"{count} Partien, {losses} Niederlagen für dich. "
+                             "Ich bewundere deine Ausdauer.")
+            elif wins > losses:
+                lines.append(f"Du führst {wins}:{losses} nach Siegen. "
+                             "Wer hat eigentlich diese blöde Statistik eingebaut?")
+            else:
+                lines.append(f"{wins}:{losses} nach Siegen. Wer heute verliert, "
+                             "muss sich morgen im Büro die Analyse anhören.")
         return lines
 
     def pick(self, slot, topic, personal):
@@ -254,7 +262,7 @@ class Banter:
         elif repeats >= 2 and not self.comments and ply <= 16:
             topic = "middle"
             personal.append(
-                f"Schon wieder {name}? Wir haben das {repeats} Mal gespielt. Ist die Platte kaputt?"
+                f"Schon wieder {name}? Zum {repeats + 1}. Mal! Hast du das Buch nur als Leseprobe?"
             )
         elif board.is_check():
             topic = "check"
@@ -276,5 +284,5 @@ class Banter:
             total = self.memory.profile(self.opponent)["queens"]
             if total > self.stats["queens"] and (total == 3 or total % 5 == 0):
                 personal.append(f"GG! Ich hab dir inzwischen {total} Damen abgenommen. "
-                                "Ich eröffne bald ein Schachmuseum.")
+                                "Du weißt schon, dass die nicht nachwachsen?")
         self.say("end", topic, personal)

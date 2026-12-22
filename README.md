@@ -101,7 +101,7 @@ Die Anpassung beträgt jeweils 50 Punkte innerhalb der Grenzen der installierten
 
 Der Bot merkt sich die gemeinsamen Partien pro Lichess-Konto. Nach einer längeren Pause, bei einer runden Partienzahl oder einer Siegesserie kann er die Begrüßung anpassen. Er erkennt zehn Eröffnungen über ihre genaue Zugfolge und zählt geschlagene Damen, auch bei einem Damentausch. Die Sprüche beeinflussen die Zugwahl von Stockfish nicht.
 
-> Zwei Niederlagen am Stück. Noch eine und ich muss einen Gang runterschalten.
+> Zwei Niederlagen am Stück. Noch eine und ich muss mich runterregeln. Raffinierter Trainingsplan.
 
 Die Profile aller eingestellten Gegner kannst du auf dem Server abrufen.
 

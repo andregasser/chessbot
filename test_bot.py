@@ -196,6 +196,16 @@ class ChatTests(unittest.TestCase):
             self.assertEqual(self.session.post.call_count, 6)
             self.assertEqual(len(set(memory.recent_lines("friend", "middle"))), 4)
 
+    def test_roasts_follow_the_record(self):
+        for wins, losses, text in [
+            (1, 2, "2 Niederlagen für dich"),
+            (2, 1, "Du führst 2:1"),
+            (1, 1, "1:1 nach Siegen"),
+        ]:
+            self.chat.stats = dict(games=3, wins=wins, losses=losses,
+                                   last_played=None, three_wins=False)
+            self.assertIn(text, self.chat.greetings()[0])
+
     def test_unique_lines(self):
         lines = [line for pool in LINES.values() for line in pool]
         self.assertGreaterEqual(len(set(lines)), 125)
