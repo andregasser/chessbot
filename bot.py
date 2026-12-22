@@ -163,7 +163,7 @@ def main():
         verify_account(session, expected)
         accept_rated = os.getenv("ACCEPT_RATED", "true").strip().lower() in {"true", "1", "yes"}
         enabled = os.getenv("TRASH_TALK", "true").strip().lower() in {"true", "1", "yes"}
-        chats = {name: Banter(session, name) for name in players} if enabled else {}
+        chats = {name: Banter(session, name, players) for name in players} if enabled else {}
         print(f"{expected} ist bereit für {', '.join(sorted(players))}")
         while True:
             try:

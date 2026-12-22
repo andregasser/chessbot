@@ -39,6 +39,61 @@ def queens_taken(moves, color):
     return count
 
 
+def nickname(stats):
+    if not stats["games"]:
+        return "Frischling"
+    if stats["three_wins"]:
+        return "Bot-Schreck"
+    if stats["draws"] >= 3 and stats["draws"] * 2 >= stats["games"]:
+        return "Friedensrichter"
+    if stats["queens"] >= 3 and stats["queens"] * 2 >= stats["games"]:
+        return "Damenlieferant"
+    if stats["openings"]:
+        name, count = next(iter(stats["openings"].items()))
+        if count >= 3 and count * 2 >= stats["games"]:
+            return f"{name}-Ultra"
+    if stats["wins"] > stats["losses"]:
+        return "Siliziumschreck"
+    if stats["losses"] >= 3 and stats["wins"] < stats["losses"]:
+        return "Revancheminister"
+    return "Brettrebell"
+
+
+def league_stats(history, stats):
+    # Replay real games in insertion order, including games from before this feature.
+    rating = 1650.0
+    wins = draws = best_wins = best_draws = 0
+    upset = fast = False
+    for result, elo, plies in history:
+        score = {"win": 1, "draw": 0.5, "loss": 0}[result]
+        expected = 1 / (1 + 10 ** ((elo - rating) / 400))
+        rating += 32 * (score - expected)
+        wins = wins + 1 if result == "win" else 0
+        draws = draws + 1 if result == "draw" else 0
+        best_wins = max(best_wins, wins)
+        best_draws = max(best_draws, draws)
+        if result == "win":
+            upset |= elo >= 2000
+            fast |= 0 < plies < 39
+
+    awards = {
+        "First Blood": best_wins >= 1,
+        "Kingslayer": upset,
+        "On Fire": best_wins >= 3,
+        "Angsthase": best_draws >= 5,
+        "Wohltäter": stats["queens"] >= 10,
+        "Stammkunde": stats["losses"] >= 25,
+        "Masochist": stats["games"] >= 100,
+        "Blitzkrieg": fast,
+        "Weltenbummler": len(stats["openings"]) >= 5,
+        "GOAT": best_wins >= 10,
+    }
+    stats["three_wins"] = wins >= 3
+    stats["rating"] = round(rating)
+    stats["achievements"] = [name for name, earned in awards.items() if earned]
+    stats["nickname"] = nickname(stats)
+
+
 class Memory:
     def __init__(self, folder):
         self.db = sqlite3.connect(folder / "chessbot.db")
@@ -105,11 +160,21 @@ class Memory:
             SELECT opening, count(*) FROM games WHERE opponent=? AND opening IS NOT NULL
             GROUP BY opening ORDER BY count(*) DESC, opening
         """, (opponent,)))
-        recent = self.db.execute("""
-            SELECT result FROM games WHERE opponent=? ORDER BY rowid DESC LIMIT 3
+        history = self.db.execute("""
+            SELECT result, elo, CASE WHEN moves = '' THEN 0
+                ELSE 1 + length(moves) - length(replace(moves, ' ', '')) END
+            FROM games WHERE opponent=? ORDER BY rowid
         """, (opponent,))
-        stats["three_wins"] = [r[0] for r in recent] == ["win"] * 3
+        league_stats(history, stats)
         return stats
+
+    def ranking(self, players):
+        scores = []
+        for player in players:
+            stats = self.profile(player)
+            if stats["games"]:
+                scores.append((player, stats["rating"]))
+        return sorted(scores, key=lambda item: (-item[1], item[0]))
 
     def score(self, opponent, speed):
         return self.db.execute("""

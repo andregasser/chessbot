@@ -155,7 +155,8 @@ LINES = {
 
 
 class Banter:
-    def __init__(self, session, opponent):
+    def __init__(self, session, opponent, players=None):
+        self.players = players or {opponent}
         self.session = session
         self.opponent = opponent
         self.game_id = None
@@ -196,8 +197,22 @@ class Banter:
 
     def reply(self, command):
         if command == "!hilfe":
-            return ("!bilanz gesamt · !h2h diese Zeitklasse · !elo Spielstärke · "
-                    "!roast auf eigene Gefahr · !ruhe stumm bis Partieende")
+            return ("!bilanz · !h2h · !elo · !achievements · !ranking · !spitzname · "
+                    "!roast auf eigene Gefahr · !ruhe bis Partieende")
+        if command == "!achievements":
+            awards = self.stats["achievements"]
+            if awards:
+                return "Erfolge: " + ", ".join(awards)
+            return "Noch kein Abzeichen. Schlag mich einmal für First Blood. Wie schwer kann das sein?"
+        if command == "!ranking":
+            scores = self.memory.ranking(self.players)
+            if not scores:
+                return "Die Liga wartet auf die erste abgeschlossene Partie."
+            return "Liga · " + " · ".join(
+                f"{pos}. {name} {rating}" for pos, (name, rating) in enumerate(scores[:3], 1)
+            )
+        if command == "!spitzname":
+            return f"Ich nenne dich {self.stats['nickname']}. Beschwerden bitte direkt auf dem Brett."
         if command == "!elo":
             return f"Stockfish spielt heute mit {self.elo} Elo. Die Ausreden sind unbegrenzt."
         if command == "!bilanz":
@@ -230,7 +245,7 @@ class Banter:
         if self.losses == 2:
             lines.append("Zwei Niederlagen am Stück. Noch eine und ich muss mich runterregeln. Raffinierter Trainingsplan.")
         if stats["three_wins"]:
-            lines.append("Drei Siege in Folge für dich. Ich hab meine große Klappe für heute auf Bewährung.")
+            lines.append("Na, Bot-Schreck. Drei Siege in Folge für dich. Meine große Klappe hat heute Bewährung.")
         if not lines and count >= 3 and count % 4 == 3:
             wins, losses = stats["wins"], stats["losses"]
             if wins < losses:
@@ -242,6 +257,9 @@ class Banter:
             else:
                 lines.append(f"{wins}:{losses} nach Siegen. Wer heute verliert, "
                              "muss sich morgen im Büro die Analyse anhören.")
+        if not lines and count >= 1 and stats.get("nickname"):
+            title = stats["nickname"]
+            lines.append(f"Na, {title}. Spielen wir heute um Punkte oder wieder um Ausreden?")
         return lines
 
     def pick(self, slot, topic, personal):
@@ -319,7 +337,13 @@ class Banter:
         topic = "draw" if not winner else "win" if winner == color else "loss"
         personal = []
         if self.memory:
-            total = self.memory.profile(self.opponent)["queens"]
+            updated = self.memory.profile(self.opponent)
+            unlocked = [name for name in updated["achievements"]
+                        if name not in self.stats["achievements"]]
+            if unlocked:
+                self.say("end", topic, ["Freigeschaltet: " + ", ".join(unlocked) + "! GG!"])
+                return
+            total = updated["queens"]
             if total > self.stats["queens"] and (total == 3 or total % 5 == 0):
                 personal.append(f"GG! Ich hab dir inzwischen {total} Damen abgenommen. "
                                 "Du weißt schon, dass die nicht nachwachsen?")

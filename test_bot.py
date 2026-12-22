@@ -355,3 +355,54 @@ class MemoryTests(unittest.TestCase):
         session.post.assert_called_once()
         self.assertIn("1825", session.post.call_args.kwargs["data"]["text"])
         self.assertEqual(self.memory.profile("friend")["draws"], 1)
+
+    def test_league_commands_and_retroactive_awards(self):
+        for i in range(10):
+            self.memory.save(str(i), "friend", "rapid", "white", "black",
+                             self.moves, 2000, 2050, 0)
+        self.memory.save("other", "other", "blitz", "black", "black", "", 1650, 1650, 1)
+        self.memory.save("hidden", "hidden", "rapid", "black", "white", "", 1650, 1700, 0)
+        reopened = bot.Memory(self.path)
+        self.addCleanup(reopened.close)
+        chat = bot.Banter(MagicMock(), "friend", {"friend", "other", "new"})
+        chat.start("newgame", reopened)
+        self.assertIn("Bot-Schreck", chat.reply("!spitzname"))
+        self.assertIn("1. friend", chat.reply("!ranking"))
+        self.assertIn("2. other 1634", chat.reply("!ranking"))
+        self.assertNotIn("hidden", chat.reply("!ranking"))
+        self.assertNotIn("new", chat.reply("!ranking"))
+        for command in ("!achievements", "!ranking", "!spitzname"):
+            self.assertIn(command, chat.reply("!hilfe"))
+        for award in ("First Blood", "Kingslayer", "On Fire", "GOAT", "Blitzkrieg", "Wohltäter"):
+            self.assertIn(award, chat.reply("!achievements"))
+        reopened.save("end", "friend", "rapid", "white", "white", "", 1650, 1650, 1)
+        stats = reopened.profile("friend")
+        self.assertIn("GOAT", stats["achievements"])
+        self.assertEqual(stats["nickname"], "Damenlieferant")
+
+    def test_league_boundaries(self):
+        chat = bot.Banter(MagicMock(), "friend")
+        chat.start("first", self.memory)
+        self.assertIn("erste", chat.reply("!ranking"))
+        self.assertIn("Noch kein", chat.reply("!achievements"))
+        self.assertIn("Frischling", chat.reply("!spitzname"))
+        self.memory.save("first", "friend", "rapid", "white", "black",
+                         " ".join(["g1f3 g8f6 f3g1 f6g8"] * 10), 1950, 2000, 0)
+        chat.finish("black", "white")
+        self.assertEqual(chat.session.post.call_args.kwargs["data"]["text"],
+                         "Freigeschaltet: First Blood! GG!")
+        chat.start("second", self.memory)
+        self.assertIn("Siliziumschreck", chat.greetings()[0])
+        self.memory.save("second", "friend", "rapid", "white", "black", "", 1950, 2000, 0)
+        chat.finish("black", "white")
+        self.assertNotIn("Freigeschaltet", chat.session.post.call_args.kwargs["data"]["text"])
+
+    def test_league_milestones(self):
+        for i in range(100):
+            winner = "white" if i < 25 else None
+            move = ["e2e4 c7c5", "e2e4 e7e6", "e2e4 c7c6", "e2e4 d7d5", "c2c4"][i % 5]
+            self.memory.save(str(i), "friend", "rapid", "white", winner, move, 1650, 1650, 0)
+        stats = self.memory.profile("friend")
+        self.assertEqual(stats["nickname"], "Friedensrichter")
+        self.assertEqual(set(stats["achievements"]),
+                         {"Stammkunde", "Masochist", "Angsthase", "Weltenbummler"})

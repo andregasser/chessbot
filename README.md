@@ -34,10 +34,36 @@ Mit `TRASH_TALK=true` kann der aktuelle Gegner im **Spielerchat** während der P
 | `!bilanz` | Eigene Siege, Remis und Niederlagen über alle Zeitkategorien |
 | `!h2h` | Siege des Spielers und des Bots im direkten Vergleich sowie Remis in der aktuellen Zeitkategorie |
 | `!elo` | Aktuell eingestellter Stockfish-Elo-Wert |
+| `!achievements` | Alle bisher freigeschalteten Abzeichen |
+| `!ranking` | Die drei besten freigeschalteten Konten mit mindestens einer Partie |
+| `!spitzname` | Dein aktueller Spitzname |
 | `!roast` | Ein zusätzlicher Spruch auf Bestellung |
 | `!ruhe` | Alle Chatnachrichten des Bots bis zum Ende der Partie abschalten |
 
 Die Bilanz umfasst nur abgeschlossene Partien im lokalen Gegnergedächtnis. Antworten zählen zusätzlich zu den automatischen Nachrichten. Nach einer Antwort ignoriert der Bot fünf Sekunden lang weitere Befehle. `!ruhe` wirkt immer sofort.
+
+## Liga, Abzeichen und Spitznamen
+
+Die Liga zählt alle abgeschlossenen Partien im lokalen SQLite-Gedächtnis, auch die vor dem Update. Die alte JSON-Datei enthält keine vollständigen Partien und trägt daher keine Ergebnisse bei. Die Liga verändert weder die Lichess-Wertung noch die Spielstärke des Bots.
+
+**Rangliste.** Jedes Konto startet intern bei 1650 Punkten. Pro Partie berechnet der Bot die Elo-Erwartung gegen die damals eingestellte Stockfish-Stärke und addiert `32 × (Ergebnis − Erwartung)`. Ein Sieg zählt 1, ein Remis 0,5 und eine Niederlage 0. Ein Sieg gegen einen gleich starken Bot bringt also 16 Punkte. Alle Zeitkategorien zählen zusammen. Bei gleicher gerundeter Punktzahl entscheidet die alphabetische Reihenfolge. Mit wenigen Partien kann die Platzierung noch stark schwanken.
+
+**Spitznamen.** Der Bot passt die Anrede an den Verlauf an. Drei Siege in Folge machen dich zum „Bot-Schreck“. Wer mindestens drei Damen verliert und im Schnitt mindestens eine pro zwei Partien abgibt, kann „Damenlieferant“ werden. Auch häufige Remis und wiederkehrende Eröffnungen zählen. Der Spitzname kann sich ändern, verdiente Abzeichen bleiben.
+
+**Abzeichen.** Neue Erfolge meldet der Bot beim Partieende im Spielerchat, sofern der Chat aktiv ist. Mit `!achievements` kannst du sie später abrufen.
+
+| Abzeichen | Voraussetzung aus Spielersicht |
+| --- | --- |
+| First Blood | Erster Sieg |
+| Kingslayer | Sieg gegen mindestens 2000 Stockfish-Elo |
+| On Fire | 3 Siege in Folge |
+| GOAT | 10 Siege in Folge |
+| Angsthase | 5 Remis in Folge |
+| Wohltäter | 10 geschlagene eigene Damen, auch bei Damentausch |
+| Stammkunde | 25 Niederlagen |
+| Masochist | 100 abgeschlossene Partien |
+| Blitzkrieg | Sieg vor dem 20. Zug von Weiß mit mindestens einem gespielten Halbzug |
+| Weltenbummler | 5 verschiedene erkannte Eröffnungen |
 
 ## Installation auf Ubuntu
 
