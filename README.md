@@ -2,7 +2,7 @@
 
 [**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig**, **kingcerusher8534** und **agasser7354**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke an die Ergebnisse seines Gegners an. Für Blitz, Rapid und Classical merkt er sich jeweils den Elo-Wert und die laufende Niederlagenserie.
 
-[Chatbefehle](#chatbefehle) · [Installation](#installation-auf-ubuntu) · [Update und Logstream](#update-aus-github) · [Erste Partie](#erste-partie) · [Spielstärke](#spielstärke) · [Betrieb](#betrieb) · [Fehlerhilfe](#fehlerhilfe)
+[Chatbefehle](#chatbefehle) · [Boss und Roulette](#boss-und-roulette) · [Installation](#installation-auf-ubuntu) · [Update und Logstream](#update-aus-github) · [Erste Partie](#erste-partie) · [Spielstärke](#spielstärke) · [Betrieb](#betrieb) · [Fehlerhilfe](#fehlerhilfe)
 
 ## Erste Partie
 
@@ -31,22 +31,49 @@ Sende während deiner Partie **einen Befehl pro Nachricht** im Lichess-Spielerch
 | Befehl | Antwort |
 | --- | --- |
 | `!hilfe` | Übersicht der Befehle |
+| `!boss 1` bis `!boss 5` | Boss für die nächste ungewertete Partie wählen |
+| `!roulette` | Zufällige geheime Stärke für die nächste ungewertete Partie |
+| `!normal` | Eigene Reservierung löschen |
+| `!form` | Deine letzten zehn Ergebnisse, neuestes rechts. 🟢 Sieg · 🟡 Remis · 🔴 Niederlage |
+| `!rivalen` | Wer hat den Bot am häufigsten besiegt? |
 | `!bilanz` | Eigene Siege, Remis und Niederlagen über alle Zeitkategorien |
 | `!h2h` | Siege des Spielers und des Bots im direkten Vergleich sowie Remis in der aktuellen Zeitkategorie |
-| `!elo` | Aktuell eingestellter Stockfish-Elo-Wert |
+| `!elo` | Aktuelle Stockfish-Stärke. Bei Roulette bleibt sie bis zum Ende geheim. |
 | `!achievements` | Alle bisher freigeschalteten Abzeichen |
-| `!ranking` | Die drei besten freigeschalteten Konten mit mindestens einer Partie und ihre [Ligapunkte](#liga-abzeichen-und-spitznamen) |
+| `!ranking` | Die drei besten freigeschalteten Konten mit mindestens einer normalen Partie und ihre [Ligapunkte](#liga-abzeichen-und-spitznamen) |
 | `!spitzname` | Dein aktueller Spitzname |
 | `!roast` | Ein zusätzlicher Spruch auf Bestellung |
 | `!ruhe` | Alle Chatnachrichten des Bots bis zum Ende der Partie abschalten |
 
 Die Bilanz umfasst nur abgeschlossene Partien im lokalen Gegnergedächtnis. Antworten zählen zusätzlich zu den automatischen Nachrichten. Nach einer Antwort ignoriert der Bot fünf Sekunden lang weitere Befehle. `!ruhe` wirkt immer sofort.
 
+## Boss und Roulette
+
+1. Sende während einer Partie im Spielerchat zum Beispiel `!boss 3`. Warte auf die Bestätigung. Die laufende Partie behält ihre Stärke.
+2. Fordere den Bot nach der Partie erneut heraus. Wähle **ungewertet**, zum Beispiel Standard mit 10+5. Eine gewertete Partie dazwischen läuft normal und lässt die Auswahl bestehen.
+3. Die Reservierung gilt nur für dein Konto. Sie wird beim Start der nächsten ungewerteten Partie verbraucht, auch wenn diese abgebrochen wird. Danach spielt der Bot wieder normal.
+
+| Befehl | Boss | Stärke |
+| --- | --- | ---: |
+| `!boss 1` | Türsteher | 1800 |
+| `!boss 2` | Vollstrecker | 2000 |
+| `!boss 3` | Albtraum | 2200 |
+| `!boss 4` | Endgegner | 2500 |
+| `!boss 5` | Gottmodus | Stockfish ohne Elo-Limit mit dem üblichen Zeitbudget |
+
+Für jede besiegte Stufe gibt es ein eigenes Abzeichen, etwa **Boss 3**. Bei `!roulette` zieht der Bot stattdessen einen Wert von 1400 bis 2500 in 50er-Schritten. Er verrät ihn im Schlusskommentar, sofern der Chat aktiv ist. Die Grenzen der installierten Engine gelten weiterhin.
+
+Die letzte bestätigte Auswahl ersetzt die vorherige. Mit `!normal` löschst du die Reservierung. Ein Neustart behält sowohl die Vormerkung als auch die Stärke einer bereits laufenden Sonderpartie.
+
+**Was zählt?** Boss- und Roulette-Partien zählen für Bilanz, Form, Rivalitäten und Abzeichen. Sie ändern weder die Ligapunkte noch die normale Stockfish-Stärke oder die Dreierserie für die automatische Anpassung.
+
 ## Liga, Abzeichen und Spitznamen
 
-Die Liga zählt alle abgeschlossenen Partien im lokalen SQLite-Gedächtnis, auch die vor dem Update. Die alte JSON-Datei enthält keine vollständigen Partien und trägt daher keine Ergebnisse bei. Die Liga verändert weder die Lichess-Wertung noch die Spielstärke des Bots.
+Die Liga zählt alle abgeschlossenen normalen Partien im lokalen SQLite-Gedächtnis, auch die vor dem Update. Die alte JSON-Datei enthält keine vollständigen Partien und trägt daher keine Ergebnisse bei. Die Liga verändert weder die Lichess-Wertung noch die Spielstärke des Bots.
 
 **Rangliste.** Jedes Konto startet intern bei 1650 Punkten. Pro Partie berechnet der Bot die Elo-Erwartung gegen die damals eingestellte Stockfish-Stärke und addiert `32 × (Ergebnis − Erwartung)`. Ein Sieg zählt 1, ein Remis 0,5 und eine Niederlage 0. Ein Sieg gegen einen gleich starken Bot bringt also 16 Punkte. Alle Zeitkategorien zählen zusammen. Bei gleicher gerundeter Punktzahl entscheidet die alphabetische Reihenfolge. Mit wenigen Partien kann die Platzierung noch stark schwanken.
+
+**Rivalitäten.** Der Bot zählt die Siege jedes zugelassenen Kontos gegen ihn über alle Zeitkategorien. Wer allein vorne liegt, wird zum persönlichen Erzfeind. Bei Gleichstand teilt ihr euch die Führung. Gelegentlich erinnert der Bot in der Begrüßung an die Konkurrenz. Mit `!rivalen` kannst du den Stand selbst abfragen.
 
 **Spitznamen.** Der Bot passt die Anrede an den Verlauf an. Drei Siege in Folge machen dich zum „Bot-Schreck“. Wer mindestens drei Damen verliert und im Schnitt mindestens eine pro zwei Partien abgibt, kann „Damenlieferant“ werden. Auch häufige Remis und wiederkehrende Eröffnungen zählen. Der Spitzname kann sich ändern, verdiente Abzeichen bleiben.
 
@@ -122,7 +149,7 @@ Bei einer vorhandenen Installation in der lokalen `.env` die Zeile `OPPONENT=Stj
 
 ## Spielstärke
 
-Gewertete und ungewertete Partien teilen sich pro Gegner und Zeitkategorie dieselbe Stockfish-Spielstärke und Niederlagenserie.
+Gewertete und ungewertete Partien im normalen Modus teilen sich pro Gegner und Zeitkategorie dieselbe Stockfish-Spielstärke und Niederlagenserie.
 
 Der Bot begrenzt Stockfish über `UCI_LimitStrength` und `UCI_Elo`. Während der Partie bleibt der Zielwert konstant. Die Tabelle zeigt, mit welchem Wert der Bot nach einer ersten Rapid-Partie weiterspielt.
 

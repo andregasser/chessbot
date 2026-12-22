@@ -1,12 +1,22 @@
 """Local match history. Results and queen losses are from the opponent's perspective."""
 import json
 import os
+import random
 import sqlite3
 import time
 from contextlib import closing
 from pathlib import Path
 
 import chess
+
+
+BOSSES = {
+    "1": ("Türsteher", 1800),
+    "2": ("Vollstrecker", 2000),
+    "3": ("Albtraum", 2200),
+    "4": ("Endgegner", 2500),
+    "5": ("Gottmodus", None),
+}
 
 
 OPENINGS = {
@@ -64,16 +74,22 @@ def league_stats(history, stats):
     rating = 1650.0
     wins = draws = best_wins = best_draws = 0
     upset = fast = False
-    for result, elo, plies in history:
+    bosses = set()
+    stats["league_games"] = 0
+    for result, elo, plies, mode in history:
         score = {"win": 1, "draw": 0.5, "loss": 0}[result]
-        expected = 1 / (1 + 10 ** ((elo - rating) / 400))
-        rating += 32 * (score - expected)
+        if mode is None:
+            stats["league_games"] += 1
+            expected = 1 / (1 + 10 ** ((elo - rating) / 400))
+            rating += 32 * (score - expected)
+        elif mode in BOSSES and result == "win":
+            bosses.add(mode)
         wins = wins + 1 if result == "win" else 0
         draws = draws + 1 if result == "draw" else 0
         best_wins = max(best_wins, wins)
         best_draws = max(best_draws, draws)
         if result == "win":
-            upset |= elo >= 2000
+            upset |= mode == "5" or elo >= 2000
             fast |= 0 < plies < 39
 
     awards = {
@@ -91,6 +107,7 @@ def league_stats(history, stats):
     stats["three_wins"] = wins >= 3
     stats["rating"] = round(rating)
     stats["achievements"] = [name for name, earned in awards.items() if earned]
+    stats["achievements"].extend("Boss " + level for level in sorted(bosses))
     stats["nickname"] = nickname(stats)
 
 
@@ -109,6 +126,12 @@ class Memory:
                 game TEXT, slot TEXT, opponent TEXT, line TEXT, PRIMARY KEY(game, slot)
             );
             CREATE INDEX IF NOT EXISTS by_speaker ON messages(opponent);
+            CREATE TABLE IF NOT EXISTS pending_modes (
+                opponent TEXT PRIMARY KEY, source_game TEXT, mode TEXT
+            );
+            CREATE TABLE IF NOT EXISTS special_games (
+                game TEXT PRIMARY KEY, mode TEXT, target INTEGER
+            );
             CREATE TABLE IF NOT EXISTS legacy (
                 player_key TEXT PRIMARY KEY, elo INTEGER, losses INTEGER, game TEXT
             );
@@ -126,10 +149,54 @@ class Memory:
     def close(self):
         self.db.close()
 
+    def queue_mode(self, player, gid, mode):
+        with self.db:
+            if mode == "normal":
+                self.db.execute("DELETE FROM pending_modes WHERE opponent=?", (player,))
+            else:
+                self.db.execute("INSERT OR REPLACE INTO pending_modes VALUES (?,?,?)",
+                                (player, gid, mode))
+
+    def mode_for(self, player, gid, rated):
+        if rated:
+            return "normal", None
+        with self.db:
+            existing = self.db.execute(
+                "SELECT mode, target FROM special_games WHERE game=?", (gid,)
+            ).fetchone()
+            if existing:
+                return tuple(existing)
+            pending = self.db.execute(
+                "SELECT mode FROM pending_modes WHERE opponent=? AND source_game<>?",
+                (player, gid)
+            ).fetchone()
+            if not pending or self.db.execute("SELECT 1 FROM games WHERE id=?", (gid,)).fetchone():
+                return "normal", None
+            mode = pending["mode"]
+            target = random.randrange(1400, 2501, 50) if mode == "roulette" else BOSSES[mode][1]
+            self.db.execute("INSERT INTO special_games VALUES (?,?,?)", (gid, mode, target))
+            self.db.execute("DELETE FROM pending_modes WHERE opponent=?", (player,))
+            return mode, target
+
+    def form(self, player):
+        rows = self.db.execute(
+            "SELECT result FROM games WHERE opponent=? ORDER BY rowid DESC LIMIT 10", (player,)
+        )
+        return [row[0] for row in rows][::-1]
+
+    def rivals(self, players):
+        # A shared lead is a tie, not a reason to single out one player.
+        wins = {player: self.db.execute(
+            "SELECT count(*) FROM games WHERE opponent=? AND result='win'", (player,)
+        ).fetchone()[0] for player in players}
+        best = max(wins.values(), default=0)
+        return sorted(p for p, n in wins.items() if n == best and n), best
+
     def strength(self, opponent, speed):
         row = self.db.execute("""
             SELECT next_elo AS elo, losses AS opponent_losses, id AS game FROM games
-            WHERE opponent=? AND speed=? ORDER BY rowid DESC LIMIT 1
+            WHERE opponent=? AND speed=? AND id NOT IN (SELECT game FROM special_games)
+            ORDER BY rowid DESC LIMIT 1
         """, (opponent, speed)).fetchone()
         if not row:
             row = self.db.execute("""
@@ -162,8 +229,10 @@ class Memory:
         """, (opponent,)))
         history = self.db.execute("""
             SELECT result, elo, CASE WHEN moves = '' THEN 0
-                ELSE 1 + length(moves) - length(replace(moves, ' ', '')) END
-            FROM games WHERE opponent=? ORDER BY rowid
+                ELSE 1 + length(moves) - length(replace(moves, ' ', '')) END,
+                   special_games.mode
+            FROM games LEFT JOIN special_games ON games.id=special_games.game
+            WHERE opponent=? ORDER BY games.rowid
         """, (opponent,))
         league_stats(history, stats)
         return stats
@@ -172,7 +241,7 @@ class Memory:
         scores = []
         for player in players:
             stats = self.profile(player)
-            if stats["games"]:
+            if stats["league_games"]:
                 scores.append((player, stats["rating"]))
         return sorted(scores, key=lambda item: (-item[1], item[0]))
 

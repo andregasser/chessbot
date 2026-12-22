@@ -1,3 +1,4 @@
+from contextlib import closing
 from types import SimpleNamespace
 import json
 import os
@@ -406,3 +407,82 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(stats["nickname"], "Friedensrichter")
         self.assertEqual(set(stats["achievements"]),
                          {"Stammkunde", "Masochist", "Angsthase", "Weltenbummler"})
+
+    def test_mode_queue_survives_reconnect_and_rated_games(self):
+        chat = bot.Banter(MagicMock(), "friend")
+        chat.start("a", self.memory)
+        chat.listen(dict(room="player", username="Friend", text=" !Boss  3 "))
+        self.assertIn("Albtraum", chat.session.post.call_args.kwargs["data"]["text"])
+        self.assertIn("Wähle", chat.reply("!boss 6"))
+        with closing(bot.Memory(self.path)) as db:
+            for player, gid, rated in [
+                ("friend", "a", False), ("friend", "b", True), ("other", "c", False)
+            ]:
+                self.assertEqual(db.mode_for(player, gid, rated), ("normal", None))
+            self.assertEqual(db.mode_for("friend", "d", False), ("3", 2200))
+            self.assertEqual(db.mode_for("friend", "d", False), ("3", 2200))
+            self.assertEqual(db.mode_for("friend", "e", False), ("normal", None))
+        chat.reply("!roulette")
+        chat.reply("!normal")
+        self.assertEqual(self.memory.mode_for("friend", "f", False), ("normal", None))
+
+    @patch("bot.stream")
+    def test_boss_engine_and_league(self, stream):
+        self.memory.save("orig", "friend", "rapid", "white", "white", "", 1650, 1650, 2)
+        previous = self.memory.strength("friend", "rapid")
+        ranking = self.memory.ranking({"friend"})
+        engine = MagicMock()
+        engine.options = {"UCI_Elo": SimpleNamespace(min=1350, max=2850)}
+        stream.return_value = [
+            dict(type="gameFull", white={"id": "friend"}, rated=False, clock={},
+                 variant={"key": "standard"}, speed="rapid",
+                 state=dict(status="resign", moves="e2e4", winner="white"))
+        ]
+        for level, elo in enumerate([1800, 2000, 2200, 2500, None], 1):
+            self.memory.queue_mode("friend", "orig", str(level))
+            bot.play(None, engine, {"gameId": str(level), "color": "black"},
+                     {"friend"}, self.memory, 1650)
+            options = engine.configure.call_args.args[0]
+            self.assertEqual(options["UCI_LimitStrength"], level != 5)
+            self.assertEqual(options.get("UCI_Elo"), elo)
+            self.assertIn(f"Boss {level}", self.memory.profile("friend")["achievements"])
+        self.assertEqual(self.memory.ranking({"friend"}), ranking)
+        self.assertEqual(self.memory.strength("friend", "rapid"), previous)
+        bot.play(None, engine, {"gameId": "next", "color": "black"},
+                 {"friend"}, self.memory, 1650)
+        engine.configure.assert_called_with({"UCI_LimitStrength": True, "UCI_Elo": 1650})
+        self.assertEqual(self.memory.strength("friend", "rapid")["elo"], 1700)
+
+    @patch("memory.random.randrange", return_value=1850)
+    def test_roulette(self, draw):
+        session = MagicMock()
+        chat = bot.Banter(session, "friend")
+        chat.start("old", self.memory)
+        chat.reply("!boss 2")
+        chat.reply("!roulette")
+        for _ in range(2):
+            mode, elo = self.memory.mode_for("friend", "spin", False)
+            self.assertEqual((mode, elo), ("roulette", 1850))
+        draw.assert_called_once()
+        chat.start("spin", self.memory, elo=elo, mode=mode)
+        self.assertNotIn("1850", chat.reply("!elo"))
+        self.memory.save("spin", "friend", "rapid", "black", None, "", elo, 1650, 0)
+        chat.finish(None, "black")
+        self.assertIn("1850", session.post.call_args.kwargs["data"]["text"])
+        self.assertEqual(self.memory.ranking({"friend"}), [])
+        self.assertEqual(self.memory.strength("friend", "rapid"), {})
+
+    def test_form_and_rivalries(self):
+        chat = bot.Banter(MagicMock(), "friend", {"friend", "other"})
+        chat.start("g", self.memory)
+        self.assertIn("Noch keine", chat.reply("!form"))
+        self.assertIn("niemand", chat.reply("!rivalen"))
+        for i, result in enumerate(["white"] * 9 + [None, "black"]):
+            self.memory.save(str(i), "friend", "rapid", "white", result, "", 1650, 1650, 0)
+        self.assertTrue(chat.reply("!form").endswith("🔴" * 8 + "🟡🟢"))
+        self.assertEqual(len(self.memory.form("friend")), 10)
+        self.assertIn("Erzfeind", chat.reply("!rivalen"))
+        self.memory.save("tie", "other", "rapid", "white", "black", "", 1650, 1700, 0)
+        self.assertIn("Geteilte", chat.reply("!rivalen"))
+        self.memory.save("lead", "other", "rapid", "white", "black", "", 1700, 1750, 0)
+        self.assertIn("other", chat.reply("!rivalen"))

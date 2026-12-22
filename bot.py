@@ -95,10 +95,19 @@ def play(session, engine, game, players, memory, start, chats=None):
             record = memory.strength(opponent, speed)
             bounds = engine.options["UCI_Elo"]
             elo = max(bounds.min, min(bounds.max, record.get("elo", start)))
+            mode, target = memory.mode_for(opponent, gid, event["rated"])
+            if target is not None:
+                elo = max(bounds.min, min(bounds.max, target))
+            if mode == "5":
+                engine.configure({"UCI_LimitStrength": False, "Skill Level": 20})
+                elo = None
+            else:
+                engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
             if chat:
-                chat.start(gid, memory, record.get("opponent_losses", 0), elo=elo, speed=speed)
-            engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
-            print(f"Partie {gid}, Stockfish-Elo {elo}")
+                chat.start(gid, memory, record.get("opponent_losses", 0),
+                           elo=elo, speed=speed, mode=mode)
+            strength = "geheim" if mode == "roulette" else elo or "ohne Elo-Limit"
+            print(f"Partie {gid}, Modus {mode}, Stärke {strength}")
             state = event["state"]
         elif event["type"] == "chatLine" and chat:
             chat.listen(event)
@@ -113,9 +122,11 @@ def play(session, engine, game, players, memory, start, chats=None):
             if record.get("game") == gid:
                 return
             if winner or state["status"] in {"draw", "stalemate"}:
-                next_elo, losses = adjust(
-                    elo, record.get("opponent_losses", 0), winner, color, bounds
-                )
+                losses = record.get("opponent_losses", 0)
+                if mode == "normal":
+                    next_elo, losses = adjust(elo, losses, winner, color, bounds)
+                else:
+                    next_elo = record.get("elo", start)
                 moves = state.get("moves", previous or "")
                 if not memory.save(gid, opponent, speed, color, winner, moves, elo, next_elo, losses):
                     return
