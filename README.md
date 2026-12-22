@@ -16,7 +16,9 @@ Der Bot spielt eine Partie gleichzeitig. Er akzeptiert Blitz, Rapid und Classica
 
 ## Sprüche im Spielerchat
 
-Der Bot begrüßt seinen Gegner, kommentiert höchstens einmal im Spiel das Geschehen und verabschiedet sich passend zum Ergebnis. Bei einer eigenen Niederlage nimmt er sich selbst aufs Korn.
+Der Bot wählt aus 125 Sprüchen und ergänzt sie mit persönlichen Kommentaren aus dem Gegnergedächtnis. Pro Partie gibt es bis zu sechs Nachrichten. Nach der Begrüßung kommentiert er bis zu viermal das Geschehen und verabschiedet sich passend zum Ergebnis.
+
+Zwischen zwei Kommentaren im laufenden Spiel liegen mindestens 20 Sekunden und vier eigene Züge. Schachgebote, Rochaden und geschlagene Figuren haben Vorrang vor allgemeinen Sprüchen. Für eine geschlagene Dame gibt es eigene Kommentare.
 
 > Stark gespielt! Ich geh kurz in den Container und mach die Tür zu.
 

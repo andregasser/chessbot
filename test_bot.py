@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import bot
+from banter import LINES
 
 
 class Tests(unittest.TestCase):
@@ -121,7 +122,6 @@ class ChatTests(unittest.TestCase):
         self.chat.after_move(check, self.state)
         self.chat.finish("black", "white")
         self.chat.finish("black", "white")
-        from banter import LINES
         self.assertEqual(self.session.post.call_count, 3)
         for call, topic in zip(self.session.post.call_args_list, ["hello", "check", "loss"]):
             self.assertEqual(call.args[0], "https://lichess.org/api/bot/game/abc/chat")
@@ -143,9 +143,40 @@ class ChatTests(unittest.TestCase):
 
     def test_castling(self):
         board = bot.position({"moves": "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1"})
-        self.assertTrue(self.chat.just_castled(board))
-        board.pop()
-        self.assertFalse(self.chat.just_castled(board))
+        self.chat.after_move(board, self.state)
+        self.assertIn(self.session.post.call_args.kwargs["data"]["text"], LINES["castle"])
+
+    def test_captures(self):
+        for moves, topic in [("e2e4 d7d5 e4d5", "capture"),
+                             ("e2e4 d7d5 e4d5 d8d5 b1c3 d5e4 c3e4", "queen")]:
+            self.chat.start(topic)
+            self.chat.after_move(bot.position({"moves": moves}), self.state)
+            self.assertIn(self.session.post.call_args.kwargs["data"]["text"], LINES[topic])
+
+    @patch("banter.time.monotonic")
+    def test_long_game_with_restart(self, clock):
+        board = bot.chess.Board()
+        with tempfile.TemporaryDirectory() as folder:
+            memory = bot.Memory(Path(folder))
+            self.addCleanup(memory.close)
+            self.chat.start("long", memory)
+            for ply in range(1, 52):
+                board.push_uci(["g1f3", "g8f6", "f3g1", "f6g8"][(ply - 1) % 4])
+                if ply % 2:
+                    clock.return_value = ply * 4
+                    self.chat.after_move(board, self.state)
+                if ply == 19:
+                    self.chat = bot.Banter(self.session, "friend")
+                    self.chat.start("long", memory)
+            self.chat.finish(None, "white")
+            self.assertEqual(sorted(self.chat.comments), [11, 19, 27, 35])
+            self.assertEqual(self.session.post.call_count, 6)
+            self.assertEqual(len(set(memory.recent_lines("friend", "middle"))), 4)
+
+    def test_unique_lines(self):
+        lines = [line for pool in LINES.values() for line in pool]
+        self.assertGreaterEqual(len(set(lines)), 125)
+        self.assertEqual(len(set(lines)), len(lines))
 
 
 class MemoryTests(unittest.TestCase):
@@ -203,7 +234,7 @@ class MemoryTests(unittest.TestCase):
         chat = bot.Banter(session, "friend")
         chat.start("c", self.memory)
         self.assertIn("Tage Pause", chat.greetings()[0])
-        state = {"moves": self.moves, "btime": 60000, "wtime": 60000}
+        state = {"moves": "e2e4 d7d5 e4d5", "btime": 60000, "wtime": 60000}
         chat.after_move(bot.position(state), state)
         self.assertIn("Skandinavisch", session.post.call_args.kwargs["data"]["text"])
         self.memory.save("c", "friend", "rapid", "white", "white", self.moves, 1650, 1600, 0)

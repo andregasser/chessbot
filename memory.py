@@ -113,8 +113,9 @@ class Memory:
 
     def recent_lines(self, opponent, slot):
         return [r[0] for r in self.db.execute("""
-            SELECT line FROM messages WHERE opponent=? AND slot=? ORDER BY rowid DESC LIMIT 10
-        """, (opponent, slot))]
+            SELECT line FROM messages WHERE opponent=? AND (slot=? OR slot GLOB ?)
+            ORDER BY rowid DESC LIMIT 40
+        """, (opponent, slot, slot + ":*"))]
 
     def remember(self, gid, slot, opponent, line):
         with self.db:
