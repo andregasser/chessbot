@@ -1,0 +1,136 @@
+import json
+import os
+import time
+from pathlib import Path
+
+import chess
+import chess.engine
+import requests
+
+
+def allowed(challenge, opponent):
+    return (
+        challenge.get("direction") != "out"
+        and challenge["challenger"]["id"].lower() == opponent
+        and not challenge["rated"]
+        and challenge["variant"]["key"] == "standard"
+        and challenge["timeControl"]["type"] == "clock"
+        and challenge["speed"] in {"blitz", "rapid", "classical"}
+    )
+
+
+def adjust(elo, winner, color, bounds):
+    if not winner:
+        return elo
+    return max(bounds.min, min(bounds.max, elo + (-50 if winner == color else 50)))
+
+
+def choose(engine, state, color, game_id):
+    board = chess.Board()
+    for move in state["moves"].split():
+        board.push_uci(move)
+    if board.turn != (color == "white") or board.is_game_over():
+        return None
+    seconds = state[color[0] + "time"] / 1000
+    limit = chess.engine.Limit(time=max(0.01, min(0.5, seconds / 40)))
+    return engine.play(board, limit, game=game_id).move.uci()
+
+
+def stream(session, endpoint):
+    with session.get("https://lichess.org/api/" + endpoint, stream=True,
+                     timeout=(10, 45)) as response:
+        response.raise_for_status()
+        for line in response.iter_lines(chunk_size=1):
+            if line:
+                yield json.loads(line)
+    raise requests.ConnectionError("Stream beendet")
+
+
+def post(session, endpoint):
+    with session.post("https://lichess.org/api/" + endpoint, timeout=10) as response:
+        response.raise_for_status()
+
+
+def play(session, engine, game, opponent, path, start):
+    gid, color = game["gameId"], game["color"]
+    previous = None
+    for event in stream(session, "bot/game/stream/" + gid):
+        if event["type"] == "gameFull":
+            other = "black" if color == "white" else "white"
+            if (event[other].get("id") != opponent or event["rated"]
+                    or event["variant"]["key"] != "standard" or "clock" not in event):
+                return
+            key = opponent + "/" + event["speed"]
+            data = json.loads(path.read_text()) if path.exists() else {}
+            record = data.get(key, {})
+            bounds = engine.options["UCI_Elo"]
+            elo = max(bounds.min, min(bounds.max, record.get("elo", start)))
+            engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
+            print(f"Partie {gid}, Stockfish-Elo {elo}")
+            state = event["state"]
+        elif event["type"] == "gameState":
+            state = event
+        else:
+            continue
+
+        if state["status"] != "started":
+            if state.get("winner") and record.get("game") != gid:
+                elo = adjust(elo, state["winner"], color, bounds)
+                data[key] = {"elo": elo, "game": gid}
+                temp = path.with_suffix(".json.tmp")
+                temp.write_text(json.dumps(data))
+                temp.replace(path)
+                print(f"Nächste Stockfish-Elo für {key} = {elo}")
+            return
+        if previous != state["moves"]:
+            previous = state["moves"]
+            move = choose(engine, state, color, gid)
+            if move:
+                post(session, f"bot/game/{gid}/move/{move}")
+
+
+def verify_account(session, expected):
+    with session.get("https://lichess.org/api/account", timeout=10) as response:
+        response.raise_for_status()
+        account = response.json()
+    if account["id"].lower() != expected or account.get("title") != "BOT":
+        raise SystemExit(f"Token gehört nicht zum BOT-Konto {expected}")
+
+
+def main():
+    expected = os.getenv("BOT_USERNAME", "alphadefeater3154").strip().lower()
+    opponent = os.environ["OPPONENT"].strip().lower()
+    token = os.environ["LICHESS_TOKEN"].strip()
+    start = int(os.getenv("START_ELO", "1650"))
+    if not opponent or not token:
+        raise SystemExit("OPPONENT und LICHESS_TOKEN prüfen")
+    path = Path(os.getenv("DATA_DIR", ".")) / "strength.json"
+    with requests.Session() as session, chess.engine.SimpleEngine.popen_uci(
+        os.getenv("STOCKFISH", "/usr/games/stockfish")
+    ) as engine:
+        bounds = engine.options["UCI_Elo"]
+        if not bounds.min <= start <= bounds.max:
+            raise SystemExit(f"START_ELO muss zwischen {bounds.min} und {bounds.max} liegen")
+        session.headers["Authorization"] = "Bearer " + token
+        verify_account(session, expected)
+        print(f"{expected} ist bereit für {opponent}")
+        while True:
+            try:
+                for event in stream(session, "stream/event"):
+                    if event["type"] == "challenge":
+                        challenge = event["challenge"]
+                        action = "accept" if allowed(challenge, opponent) else "decline"
+                        post(session, f"challenge/{challenge['id']}/{action}")
+                    elif event["type"] == "gameStart":
+                        game = event["game"]
+                        break
+                # Lichess sends ongoing games again on reconnect.
+                play(session, engine, game, opponent, path, start)
+            except requests.RequestException as error:
+                code = error.response.status_code if error.response is not None else None
+                print("Lichess-Verbindungsfehler", code or type(error).__name__)
+                time.sleep(65 if code in (401, 403, 429) else 3)
+
+
+if __name__ == "__main__":
+    main()
