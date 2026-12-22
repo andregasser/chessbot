@@ -26,10 +26,14 @@ class Tests(unittest.TestCase):
     def test_challenge(self):
         challenge = dict(challenger={"id": "StjepanZweig"}, rated=False, speed="rapid",
                          variant={"key": "standard"}, timeControl={"type": "clock"})
-        self.assertTrue(bot.allowed(challenge, "stjepanzweig"))
-        self.assertFalse(bot.allowed(challenge, "other"))
+        players = bot.opponents("StjepanZweig, kingcerusher8534, ")
+        self.assertTrue(bot.allowed(challenge, players))
+        self.assertTrue(bot.allowed(challenge | {"challenger": {"id": "kingcerusher8534"}}, players))
+        self.assertFalse(bot.allowed(challenge | {"challenger": {"id": "king"}}, players))
+        self.assertEqual(bot.opponents("StjepanZweig"), {"stjepanzweig"})
+        self.assertFalse(bot.allowed(challenge, {"other"}))
         for change in [dict(rated=True), dict(speed="bullet"), dict(variant={"key": "atomic"})]:
-            self.assertFalse(bot.allowed(challenge | change, "stjepanzweig"))
+            self.assertFalse(bot.allowed(challenge | change, players))
 
     def test_elo(self):
         bounds = SimpleNamespace(min=1350, max=2850)
@@ -59,12 +63,12 @@ class Tests(unittest.TestCase):
             path.write_text(json.dumps({"friend/rapid": {"elo": 1800, "game": "old"}}))
             memory = bot.Memory(Path(folder))
             self.addCleanup(memory.close)
-            bot.play(None, engine, game, "friend", memory, 1650)
+            bot.play(None, engine, game, {"friend"}, memory, 1650)
             engine.configure.assert_called_with({"UCI_LimitStrength": True, "UCI_Elo": 1800})
             result = memory.strength("friend", "rapid")
             self.assertEqual(result,
                              {"elo": 1800, "game": "abc", "opponent_losses": 1})
-            bot.play(None, engine, game, "friend", memory, 1650)
+            bot.play(None, engine, game, {"friend"}, memory, 1650)
             self.assertEqual(memory.strength("friend", "rapid"), result)
 
             event = stream.return_value[0]
@@ -77,7 +81,7 @@ class Tests(unittest.TestCase):
                 event["state"] = {"status": status}
                 if status == "mate":
                     event["state"]["winner"] = "white"
-                bot.play(None, engine, game | {"gameId": gid}, "friend", memory, 1650)
+                bot.play(None, engine, game | {"gameId": gid}, {"friend"}, memory, 1650)
                 saved = memory.strength("friend", "rapid")
                 self.assertEqual((saved["elo"], saved["opponent_losses"]), expected)
 
@@ -95,7 +99,7 @@ class Tests(unittest.TestCase):
         ) as engine:
             memory = bot.Memory(Path(folder))
             self.addCleanup(memory.close)
-            bot.play(None, engine, game, "friend", memory, 1650)
+            bot.play(None, engine, game, {"friend"}, memory, 1650)
             post.assert_called_once()
             board = bot.chess.Board()
             board.push_uci("e2e4")
@@ -187,6 +191,29 @@ class MemoryTests(unittest.TestCase):
         self.memory = bot.Memory(self.path)
         self.addCleanup(self.memory.close)
         self.moves = "e2e4 d7d5 e4d5 d8d5 b1c3 d5e4 c3e4"
+
+    @patch("bot.stream")
+    def test_two_opponents(self, stream):
+        players = bot.opponents("StjepanZweig,kingcerusher8534")
+        chats = {name: bot.Banter(MagicMock(), name) for name in players}
+        engine = MagicMock()
+        engine.options = {"UCI_Elo": SimpleNamespace(min=1350, max=2850)}
+        for player in ["stjepanzweig", "kingcerusher8534", "unknown"]:
+            game = {"gameId": player, "color": "white"}
+            stream.return_value = [
+                dict(type="gameFull", black={"id": player}, rated=False, clock={},
+                     variant={"key": "standard"}, speed="rapid",
+                     state=dict(status="started", moves="e2e4", btime=1000, wtime=1000)),
+                dict(type="chatLine", username="kingcerusher8534", room="player", text="!ruhe"),
+                dict(type="gameState", status="resign",
+                     winner="white" if player == "stjepanzweig" else "black"),
+            ]
+            bot.play(None, engine, game, players, self.memory, 1650, chats)
+        self.assertEqual(self.memory.strength("stjepanzweig", "rapid")["opponent_losses"], 1)
+        self.assertEqual(self.memory.strength("kingcerusher8534", "rapid")["elo"], 1700)
+        self.assertFalse(self.memory.strength("unknown", "rapid"))
+        self.assertFalse(chats["stjepanzweig"].muted)
+        self.assertTrue(chats["kingcerusher8534"].muted)
 
     def test_history(self):
         for gid in ["a", "b", "c"]:

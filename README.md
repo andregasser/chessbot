@@ -1,12 +1,12 @@
 # ♞ Chessbot für Lichess
 
-[**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke an die Ergebnisse seines Gegners an. Für Blitz, Rapid und Classical merkt er sich jeweils den Elo-Wert und die laufende Niederlagenserie.
+[**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig** und **kingcerusher8534**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke an die Ergebnisse seines Gegners an. Für Blitz, Rapid und Classical merkt er sich jeweils den Elo-Wert und die laufende Niederlagenserie.
 
 [Installation](#installation-auf-ubuntu) · [Erste Partie](#erste-partie) · [Spielstärke](#spielstärke) · [Betrieb](#betrieb) · [Fehlerhilfe](#fehlerhilfe)
 
 ## Erste Partie
 
-Wenn der Bot läuft, kann **StjepanZweig** direkt auf Lichess spielen.
+Wenn der Bot läuft, können beide zugelassenen Konten direkt auf Lichess spielen.
 
 1. Auf dem [Bot-Profil](https://lichess.org/@/alphadefeater3154) **Herausfordern** wählen.
 2. **Standard** und **ungewertet** einstellen.
@@ -53,7 +53,7 @@ Trage den Token hinter `LICHESS_TOKEN=` ein. Speichere mit **Strg+O**, **Enter**
 | --- | --- | --- |
 | `BOT_USERNAME` | `alphadefeater3154` | Beim Start prüft der Bot Kontonamen und BOT-Status. |
 | `LICHESS_TOKEN` | leer | Persönlicher API-Token des Bot-Kontos |
-| `OPPONENT` | `StjepanZweig` | Einziger zugelassener Gegner, Großschreibung ist egal |
+| `OPPONENT` | `StjepanZweig,kingcerusher8534` | Zugelassene Konten, durch Kommas getrennt. Großschreibung ist egal. |
 | `TRASH_TALK` | `true` | Mit `false` den Spielerchat des Bots dauerhaft abschalten. |
 | `START_ELO` | `1650` | Startwert für jede neue Kombination aus Gegner und Zeitkategorie |
 
@@ -71,10 +71,12 @@ sudo docker compose logs -f --tail=50 chessbot
 Nach erfolgreicher Kontoprüfung erscheint im Log diese Zeile.
 
 ```text
-alphadefeater3154 ist bereit für stjepanzweig
+alphadefeater3154 ist bereit für kingcerusher8534, stjepanzweig
 ```
 
 **Strg+C** beendet die Logansicht. Der Bot läuft im Hintergrund weiter. Jetzt kannst du die [erste Partie](#erste-partie) starten.
+
+Bei einer vorhandenen Installation in der lokalen `.env` die Zeile `OPPONENT=StjepanZweig,kingcerusher8534` setzen und mit `sudo docker compose up -d --build` aktualisieren. Ein einzelner Name bleibt gültig.
 
 ## Spielstärke
 
@@ -98,7 +100,7 @@ Der Bot merkt sich die gemeinsamen Partien pro Lichess-Konto. Nach einer länger
 
 > Zwei Niederlagen am Stück. Noch eine und ich muss einen Gang runterschalten.
 
-Das Profil des eingestellten Gegners kannst du auf dem Server abrufen.
+Die Profile aller eingestellten Gegner kannst du auf dem Server abrufen.
 
 ```bash
 sudo docker compose exec chessbot python memory.py
@@ -144,7 +146,7 @@ sudo docker compose logs --tail=30 chessbot
 | --- | --- |
 | Der Container startet wiederholt neu | Mit `sudo docker compose logs --tail=50 chessbot` die Startmeldung prüfen. Bei ungültigem Elo-Wert nennt der Bot den zulässigen Bereich. |
 | Lichess meldet 401 oder 403 | Token, Bot-Konto und Berechtigung `bot:play` prüfen. Nach einer Änderung der `.env` den Container neu erstellen. |
-| Die Herausforderung wird abgelehnt | Stimmen der angemeldete Spieler und `OPPONENT` überein? Mit Standard, ungewertet und 10+5 erneut versuchen. |
+| Die Herausforderung wird abgelehnt | Steht der angemeldete Spieler in `OPPONENT`? Mit Standard, ungewertet und 10+5 erneut versuchen. |
 | Lichess meldet 429 | Der Bot wartet im laufenden Betrieb 65 Sekunden. Lass ihn selbst erneut verbinden. |
 | Der geänderte Startwert hat keine Wirkung | Den gespeicherten Wert für Gegner und Zeitkategorie im Volume prüfen. |
 

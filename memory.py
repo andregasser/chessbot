@@ -126,9 +126,17 @@ class Memory:
         return {r[0] for r in self.db.execute("SELECT slot FROM messages WHERE game=?", (gid,))}
 
 
+def opponents(value):
+    return {name.strip().lower() for name in value.split(",") if name.strip()}
+
+
 if __name__ == "__main__":
-    player = os.environ["OPPONENT"].strip().lower()
+    profiles = {}
     with closing(Memory(Path(os.getenv("DATA_DIR", ".")))) as memory:
-        stats = memory.profile(player)
-        stats["strength"] = {s: memory.strength(player, s) for s in ("blitz", "rapid", "classical")}
-        print(json.dumps({player: stats}, ensure_ascii=False, indent=2))
+        for player in sorted(opponents(os.environ["OPPONENT"])):
+            stats = memory.profile(player)
+            stats["strength"] = {
+                speed: memory.strength(player, speed) for speed in ("blitz", "rapid", "classical")
+            }
+            profiles[player] = stats
+    print(json.dumps(profiles, ensure_ascii=False, indent=2))

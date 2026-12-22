@@ -9,13 +9,13 @@ import chess.engine
 import requests
 
 from banter import Banter
-from memory import Memory
+from memory import Memory, opponents
 
 
-def allowed(challenge, opponent):
+def allowed(challenge, players):
     return (
         challenge.get("direction") != "out"
-        and challenge["challenger"]["id"].lower() == opponent
+        and challenge["challenger"]["id"].lower() in players
         and not challenge["rated"]
         and challenge["variant"]["key"] == "standard"
         and challenge["timeControl"]["type"] == "clock"
@@ -61,15 +61,18 @@ def post(session, endpoint):
         response.raise_for_status()
 
 
-def play(session, engine, game, opponent, memory, start, chat=None):
+def play(session, engine, game, players, memory, start, chats=None):
     gid, color = game["gameId"], game["color"]
     previous = None
+    chat = None
     for event in stream(session, "bot/game/stream/" + gid):
         if event["type"] == "gameFull":
             other = "black" if color == "white" else "white"
-            if (event[other].get("id") != opponent or event["rated"]
+            opponent = (event[other].get("id") or "").lower()
+            if (opponent not in players or event["rated"]
                     or event["variant"]["key"] != "standard" or "clock" not in event):
                 return
+            chat = chats.get(opponent) if chats else None
             speed = event["speed"]
             record = memory.strength(opponent, speed)
             if chat:
@@ -125,10 +128,10 @@ def verify_account(session, expected):
 
 def main():
     expected = os.getenv("BOT_USERNAME", "alphadefeater3154").strip().lower()
-    opponent = os.environ["OPPONENT"].strip().lower()
+    players = opponents(os.environ["OPPONENT"])
     token = os.environ["LICHESS_TOKEN"].strip()
     start = int(os.getenv("START_ELO", "1650"))
-    if not opponent or not token:
+    if not players or not token:
         raise SystemExit("OPPONENT und LICHESS_TOKEN prüfen")
     folder = Path(os.getenv("DATA_DIR", "."))
     stockfish = os.getenv("STOCKFISH", "/usr/games/stockfish")
@@ -141,20 +144,20 @@ def main():
         session.headers["Authorization"] = "Bearer " + token
         verify_account(session, expected)
         enabled = os.getenv("TRASH_TALK", "true").strip().lower() in {"true", "1", "yes"}
-        chat = Banter(session, opponent) if enabled else None
-        print(f"{expected} ist bereit für {opponent}")
+        chats = {name: Banter(session, name) for name in players} if enabled else {}
+        print(f"{expected} ist bereit für {', '.join(sorted(players))}")
         while True:
             try:
                 for event in stream(session, "stream/event"):
                     if event["type"] == "challenge":
                         challenge = event["challenge"]
-                        action = "accept" if allowed(challenge, opponent) else "decline"
+                        action = "accept" if allowed(challenge, players) else "decline"
                         post(session, f"challenge/{challenge['id']}/{action}")
                     elif event["type"] == "gameStart":
                         game = event["game"]
                         break
                 # Lichess sends ongoing games again on reconnect.
-                play(session, engine, game, opponent, memory, start, chat)
+                play(session, engine, game, players, memory, start, chats)
             except requests.RequestException as error:
                 code = error.response.status_code if error.response is not None else None
                 print("Lichess-Verbindungsfehler", code or type(error).__name__)
