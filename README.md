@@ -14,6 +14,14 @@ Wenn der Bot läuft, kann **StjepanZweig** direkt auf Lichess spielen.
 
 Der Bot spielt eine Partie gleichzeitig. Er akzeptiert Blitz, Rapid und Classical mit Uhr. Herausforderungen anderer Konten, gewertete Partien, Bullet, Fernschach und Schachvarianten lehnt er ab.
 
+## Sprüche im Spielerchat
+
+Der Bot begrüßt seinen Gegner, kommentiert höchstens einmal im Spiel das Geschehen und verabschiedet sich passend zum Ergebnis. Bei einer eigenen Niederlage nimmt er sich selbst aufs Korn.
+
+> Stark gespielt! Ich geh kurz in den Container und mach die Tür zu.
+
+Mit **`!ruhe`** im Spielerchat kann der Gegner die Sprüche für den Rest der Partie abschalten. Unter 30 Sekunden Restzeit auf einer der beiden Uhren lässt der Bot Kommentare während des Spiels aus. Die [Sprüche](banter.py) werden lokal ausgewählt.
+
 ## Installation auf Ubuntu
 
 Du brauchst Git, [Docker Engine mit Compose-Plugin](https://docs.docker.com/engine/install/ubuntu/) und ausgehenden HTTPS-Zugriff. Python und Stockfish sind im [Docker-Image](Dockerfile) enthalten. Du musst für den Bot keinen eingehenden Port öffnen.
@@ -44,6 +52,7 @@ Trage den Token hinter `LICHESS_TOKEN=` ein. Speichere mit **Strg+O**, **Enter**
 | `BOT_USERNAME` | `alphadefeater3154` | Beim Start prüft der Bot Kontonamen und BOT-Status. |
 | `LICHESS_TOKEN` | leer | Persönlicher API-Token des Bot-Kontos |
 | `OPPONENT` | `StjepanZweig` | Einziger zugelassener Gegner, Großschreibung ist egal |
+| `TRASH_TALK` | `true` | Mit `false` den Spielerchat des Bots dauerhaft abschalten. |
 | `START_ELO` | `1650` | Startwert für jede neue Kombination aus Gegner und Zeitkategorie |
 
 > [!IMPORTANT]

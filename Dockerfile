@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends stockfish \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY bot.py .
+COPY bot.py banter.py .
 USER 10001:10001
 ENV DATA_DIR=/data
 CMD ["python", "-u", "bot.py"]

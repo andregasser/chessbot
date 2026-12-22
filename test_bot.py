@@ -97,3 +97,49 @@ class Tests(unittest.TestCase):
             board.push_uci("e2e4")
             board.push_uci(post.call_args.args[1].split("/")[-1])
             self.assertEqual(json.loads(path.read_text())["friend/rapid"]["elo"], 1700)
+
+
+class ChatTests(unittest.TestCase):
+    def setUp(self):
+        self.session = MagicMock()
+        self.chat = bot.Banter(self.session, "friend")
+        self.chat.start("abc")
+        self.state = {"wtime": 60000, "btime": 60000}
+
+    def test_chat_limits_and_reconnect(self):
+        board = bot.position({"moves": "e2e4"})
+        self.chat.after_move(board, self.state)
+        self.chat.start("abc")
+        self.chat.after_move(board, self.state)
+        check = bot.position({"moves": "e2e4 d7d5 f1b5"})
+        self.chat.after_move(check, self.state)
+        self.assertEqual(self.session.post.call_count, 1)
+        self.chat.next_line = 0
+        self.chat.after_move(check, self.state)
+        self.chat.finish("black", "white")
+        self.chat.finish("black", "white")
+        from banter import LINES
+        self.assertEqual(self.session.post.call_count, 3)
+        for call, topic in zip(self.session.post.call_args_list, ["hello", "check", "loss"]):
+            self.assertEqual(call.args[0], "https://lichess.org/api/bot/game/abc/chat")
+            self.assertEqual(call.kwargs["data"]["room"], "player")
+            self.assertIn(call.kwargs["data"]["text"], LINES[topic])
+
+    def test_clock_mute_and_error(self):
+        board = bot.position({"moves": "e2e4"})
+        self.chat.after_move(board, self.state | {"btime": 5000})
+        self.chat.listen(dict(username="Friend", room="player", text="!Ruhe"))
+        self.chat.start("abc")
+        self.chat.finish(None, "white")
+        self.session.post.assert_not_called()
+        self.chat.start("def")
+        self.session.post.side_effect = bot.requests.Timeout()
+        self.chat.after_move(board, self.state)
+        self.chat.finish("white", "white")
+        self.session.post.assert_called_once()
+
+    def test_castling(self):
+        board = bot.position({"moves": "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1"})
+        self.assertTrue(self.chat.just_castled(board))
+        board.pop()
+        self.assertFalse(self.chat.just_castled(board))

@@ -7,6 +7,8 @@ import chess
 import chess.engine
 import requests
 
+from banter import Banter
+
 
 def allowed(challenge, opponent):
     return (
@@ -29,12 +31,14 @@ def adjust(elo, losses, winner, color, bounds):
     return elo, losses + 1
 
 
-def choose(engine, state, color, game_id):
+def position(state):
     board = chess.Board()
     for move in state["moves"].split():
         board.push_uci(move)
-    if board.turn != (color == "white") or board.is_game_over():
-        return None
+    return board
+
+
+def choose(engine, board, state, color, game_id):
     seconds = state[color[0] + "time"] / 1000
     limit = chess.engine.Limit(time=max(0.01, min(0.5, seconds / 40)))
     return engine.play(board, limit, game=game_id).move.uci()
@@ -55,7 +59,7 @@ def post(session, endpoint):
         response.raise_for_status()
 
 
-def play(session, engine, game, opponent, path, start):
+def play(session, engine, game, opponent, path, start, chat=None):
     gid, color = game["gameId"], game["color"]
     previous = None
     for event in stream(session, "bot/game/stream/" + gid):
@@ -64,6 +68,8 @@ def play(session, engine, game, opponent, path, start):
             if (event[other].get("id") != opponent or event["rated"]
                     or event["variant"]["key"] != "standard" or "clock" not in event):
                 return
+            if chat:
+                chat.start(gid)
             key = opponent + "/" + event["speed"]
             data = json.loads(path.read_text()) if path.exists() else {}
             record = data.get(key, {})
@@ -72,6 +78,9 @@ def play(session, engine, game, opponent, path, start):
             engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
             print(f"Partie {gid}, Stockfish-Elo {elo}")
             state = event["state"]
+        elif event["type"] == "chatLine" and chat:
+            chat.listen(event)
+            continue
         elif event["type"] == "gameState":
             state = event
         else:
@@ -90,12 +99,19 @@ def play(session, engine, game, opponent, path, start):
                 temp.write_text(json.dumps(data))
                 temp.replace(path)
                 print(f"Nächste Stockfish-Elo für {key} = {elo}, Niederlagen des Gegners {losses}/3")
+                if chat:
+                    chat.finish(winner, color)
             return
         if previous != state["moves"]:
             previous = state["moves"]
-            move = choose(engine, state, color, gid)
-            if move:
+            board = position(state)
+            if board.is_game_over():
+                continue
+            if board.turn == (color == "white"):
+                move = choose(engine, board, state, color, gid)
                 post(session, f"bot/game/{gid}/move/{move}")
+            elif chat and board.ply():
+                chat.after_move(board, state)
 
 
 def verify_account(session, expected):
@@ -122,6 +138,8 @@ def main():
             raise SystemExit(f"START_ELO muss zwischen {bounds.min} und {bounds.max} liegen")
         session.headers["Authorization"] = "Bearer " + token
         verify_account(session, expected)
+        enabled = os.getenv("TRASH_TALK", "true").strip().lower() in {"true", "1", "yes"}
+        chat = Banter(session, opponent) if enabled else None
         print(f"{expected} ist bereit für {opponent}")
         while True:
             try:
@@ -134,7 +152,7 @@ def main():
                         game = event["game"]
                         break
                 # Lichess sends ongoing games again on reconnect.
-                play(session, engine, game, opponent, path, start)
+                play(session, engine, game, opponent, path, start, chat)
             except requests.RequestException as error:
                 code = error.response.status_code if error.response is not None else None
                 print("Lichess-Verbindungsfehler", code or type(error).__name__)
