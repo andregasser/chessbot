@@ -32,20 +32,25 @@ class Tests(unittest.TestCase):
             self.assertIsNone(bot.decline_reason(challenge | {"challenger": {"id": player}}, players))
         for change, reason in [
             (dict(challenger={"id": "king"}), "generic"),
-            (dict(rated=True), "casual"),
+            (dict(rated=True, challenger={"id": "stranger"}), "generic"),
             (dict(speed="bullet"), "tooFast"),
             (dict(variant={"key": "atomic"}), "standard"),
             (dict(timeControl={"type": "unlimited"}), "timeControl"),
         ]:
             self.assertEqual(bot.decline_reason(challenge | change, players), reason)
         session = MagicMock()
-        bot.handle_challenge(session, challenge | dict(id="abc", rated=True), players)
+        rated = challenge | dict(id="abc", rated=True)
+        bot.handle_challenge(session, rated, players)
+        session.post.assert_called_once_with("https://lichess.org/api/challenge/abc/accept",
+                                             data=None, timeout=10)
+        session.reset_mock()
+        bot.handle_challenge(session, rated, players, accept_rated=False)
         session.post.assert_called_once_with("https://lichess.org/api/challenge/abc/decline",
                                              data={"reason": "casual"}, timeout=10)
         session.reset_mock()
         bot.handle_challenge(session, challenge | dict(id="abc", direction="out"), players)
         session.post.assert_not_called()
-        bot.handle_challenge(session, challenge | dict(id="abc"), players)
+        bot.handle_challenge(session, challenge | dict(id="abc"), players, accept_rated=False)
         session.post.assert_called_once_with("https://lichess.org/api/challenge/abc/accept",
                                              data=None, timeout=10)
 
@@ -104,7 +109,7 @@ class Tests(unittest.TestCase):
     def test_stockfish(self, stream, post):
         game = {"gameId": "abc", "color": "black"}
         state = dict(type="gameState", moves="", status="started", btime=60000)
-        first = dict(type="gameFull", white={"id": "friend"}, rated=False,
+        first = dict(type="gameFull", white={"id": "friend"}, rated=True,
                      variant={"key": "standard"}, speed="rapid", clock={}, state=state)
         turn = state | {"moves": "e2e4"}
         stream.return_value = [first, turn, turn, dict(type="gameState", status="resign", winner="white")]

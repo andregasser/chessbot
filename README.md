@@ -9,10 +9,10 @@
 Wenn der Bot läuft, können alle drei zugelassenen Konten direkt auf Lichess spielen.
 
 1. Auf dem [Bot-Profil](https://lichess.org/@/alphadefeater3154) **Herausfordern** wählen.
-2. **Standard** und **ungewertet** einstellen.
+2. **Standard** wählen und **gewertet** oder **ungewertet** einstellen.
 3. Für die erste Partie **10+5** wählen und die Herausforderung senden. Das sind zehn Minuten pro Seite und fünf Sekunden zusätzlich pro Zug.
 
-Der Bot spielt eine Partie gleichzeitig. Er akzeptiert Blitz, Rapid und Classical mit Uhr. Herausforderungen anderer Konten, gewertete Partien, Bullet, Fernschach und Schachvarianten lehnt er ab.
+Der Bot spielt eine Partie gleichzeitig. Er akzeptiert gewertete und ungewertete Partien in Blitz, Rapid und Classical mit Uhr. Herausforderungen anderer Konten, Bullet, Fernschach und Schachvarianten lehnt er ab.
 
 ## Sprüche im Spielerchat
 
@@ -54,6 +54,7 @@ Trage den Token hinter `LICHESS_TOKEN=` ein. Speichere mit **Strg+O**, **Enter**
 | `BOT_USERNAME` | `alphadefeater3154` | Beim Start prüft der Bot Kontonamen und BOT-Status. |
 | `LICHESS_TOKEN` | leer | Persönlicher API-Token des Bot-Kontos |
 | `OPPONENT` | `StjepanZweig,kingcerusher8534,agasser7354` | Zugelassene Konten, durch Kommas getrennt. Großschreibung ist egal. |
+| `ACCEPT_RATED` | `true` | Mit `false` nur ungewertete Herausforderungen annehmen. Laufende Partien werden fortgesetzt. |
 | `TRASH_TALK` | `true` | Mit `false` den Spielerchat des Bots dauerhaft abschalten. |
 | `START_ELO` | `1650` | Startwert für jede neue Kombination aus Gegner und Zeitkategorie |
 
@@ -79,6 +80,8 @@ alphadefeater3154 ist bereit für agasser7354, kingcerusher8534, stjepanzweig
 Bei einer vorhandenen Installation in der lokalen `.env` die Zeile `OPPONENT=StjepanZweig,kingcerusher8534,agasser7354` setzen und mit `sudo docker compose up -d --build` aktualisieren. Ein einzelner Name bleibt gültig.
 
 ## Spielstärke
+
+Gewertete und ungewertete Partien teilen sich pro Gegner und Zeitkategorie dieselbe Stockfish-Spielstärke und Niederlagenserie.
 
 Der Bot begrenzt Stockfish über `UCI_LimitStrength` und `UCI_Elo`. Während der Partie bleibt der Zielwert konstant. Die Tabelle zeigt, mit welchem Wert der Bot nach einer ersten Rapid-Partie weiterspielt.
 
