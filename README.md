@@ -2,7 +2,7 @@
 
 [**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig**, **kingcerusher8534** und **agasser7354**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke an die Ergebnisse seines Gegners an. Für Blitz, Rapid und Classical merkt er sich jeweils den Elo-Wert und die laufende Niederlagenserie.
 
-[Installation](#installation-auf-ubuntu) · [Erste Partie](#erste-partie) · [Spielstärke](#spielstärke) · [Betrieb](#betrieb) · [Fehlerhilfe](#fehlerhilfe)
+[Chatbefehle](#chatbefehle) · [Installation](#installation-auf-ubuntu) · [Update und Logstream](#update-aus-github) · [Erste Partie](#erste-partie) · [Spielstärke](#spielstärke) · [Betrieb](#betrieb) · [Fehlerhilfe](#fehlerhilfe)
 
 ## Erste Partie
 
@@ -24,9 +24,9 @@ Zwischen zwei Kommentaren im laufenden Spiel liegen mindestens 20 Sekunden und v
 
 Mit **`!ruhe`** im Spielerchat kann der Gegner die Sprüche für den Rest der Partie abschalten. Unter 30 Sekunden Restzeit auf einer der beiden Uhren lässt der Bot Kommentare während des Spiels aus. Die [Sprüche](banter.py) werden lokal ausgewählt.
 
-### Chatbefehle
+## Chatbefehle
 
-Mit `TRASH_TALK=true` kann der aktuelle Gegner im **Spielerchat** während der Partie folgende Befehle senden. Zuschauer können sie nicht auslösen.
+Sende während deiner Partie **einen Befehl pro Nachricht** im Lichess-Spielerchat. Probiere zuerst `!hilfe`. Groß- und Kleinschreibung spielen keine Rolle. Der Bot reagiert nur auf seinen aktuellen Gegner und nur bei aktiviertem Chat (`TRASH_TALK=true`).
 
 | Befehl | Antwort |
 | --- | --- |
@@ -35,7 +35,7 @@ Mit `TRASH_TALK=true` kann der aktuelle Gegner im **Spielerchat** während der P
 | `!h2h` | Siege des Spielers und des Bots im direkten Vergleich sowie Remis in der aktuellen Zeitkategorie |
 | `!elo` | Aktuell eingestellter Stockfish-Elo-Wert |
 | `!achievements` | Alle bisher freigeschalteten Abzeichen |
-| `!ranking` | Die drei besten freigeschalteten Konten mit mindestens einer Partie |
+| `!ranking` | Die drei besten freigeschalteten Konten mit mindestens einer Partie und ihre [Ligapunkte](#liga-abzeichen-und-spitznamen) |
 | `!spitzname` | Dein aktueller Spitzname |
 | `!roast` | Ein zusätzlicher Spruch auf Bestellung |
 | `!ruhe` | Alle Chatnachrichten des Bots bis zum Ende der Partie abschalten |
@@ -152,6 +152,7 @@ sudo docker compose exec chessbot python memory.py
 
 - `games`, `wins`, `losses` und `draws` zählen abgeschlossene Partien aus Sicht des Gegners, über alle Zeitkategorien hinweg.
 - `last_played` ist der Zeitpunkt der letzten gespeicherten Partie in Unix-Sekunden. `peak` ist der höchste erfasste Elo-Zielwert des Bots.
+- `rating`, `achievements` und `nickname` zeigen die interne Ligawertung, die Abzeichen und den aktuellen Spitznamen.
 - `strength` enthält die nächste Spielstärke und die laufende Niederlagenserie pro Zeitkategorie. Änderungen an `START_ELO` lassen gespeicherte Werte unverändert.
 
 SQLite speichert die Partien einschließlich Zugfolge, die vom Bot gesendeten Sprüche und den Stummschaltstatus in `/data/chessbot.db` im vorhandenen Docker-Volume `strength`. Der Bot speichert keine Chattexte des Gegners. Mit `TRASH_TALK=false` bleibt die Statistik aktiv.
@@ -166,20 +167,25 @@ Alle Befehle im Verzeichnis mit der [compose.yaml](compose.yaml) ausführen. Doc
 | --- | --- |
 | Status prüfen | `sudo docker compose ps -a` |
 | Letzte Meldungen lesen | `sudo docker compose logs --tail=50 chessbot` |
-| Gegnerprofil anzeigen | `sudo docker compose exec chessbot python memory.py` |
+| Logstream verfolgen | `sudo docker compose logs -f --tail=50 chessbot` |
+| Freigeschaltete Konten prüfen | `sudo docker compose exec chessbot printenv OPPONENT` |
+| Gegnerprofile anzeigen | `sudo docker compose exec chessbot python memory.py` |
 | Änderungen an der `.env` übernehmen | `sudo docker compose up -d --force-recreate` |
 | Bot stoppen und Spielstärken behalten | `sudo docker compose down` |
 | Bot wieder starten | `sudo docker compose up -d` |
 
 ### Update aus GitHub
 
-Warte das Ende der laufenden Partie ab. Aktualisiere dann den Code und baue das Image neu.
+Warte das Ende der laufenden Partie ab. Falls dein Repository in einem anderen Verzeichnis liegt, passe die erste Zeile an.
 
 ```bash
+cd ~/chessbot
 git pull --ff-only
 sudo docker compose up -d --build
-sudo docker compose logs --tail=30 chessbot
+sudo docker compose logs -f --tail=50 chessbot
 ```
+
+Mit **Strg+C** verlässt du den Logstream. Der Container läuft weiter. Die lokale `.env` und das Volume mit den Spieldaten bleiben beim Update erhalten.
 
 > [!WARNING]
 > `docker compose down -v` löscht auch das Volume mit dem gesamten Gegnergedächtnis und den Spielstärken.
