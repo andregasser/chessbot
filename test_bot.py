@@ -26,9 +26,10 @@ class Tests(unittest.TestCase):
     def test_challenge(self):
         challenge = dict(challenger={"id": "StjepanZweig"}, rated=False, speed="rapid",
                          variant={"key": "standard"}, timeControl={"type": "clock"})
-        players = bot.opponents("StjepanZweig, kingcerusher8534, ")
+        players = bot.opponents("StjepanZweig, kingcerusher8534, agasser7354, ")
         self.assertTrue(bot.allowed(challenge, players))
         self.assertTrue(bot.allowed(challenge | {"challenger": {"id": "kingcerusher8534"}}, players))
+        self.assertTrue(bot.allowed(challenge | {"challenger": {"id": "agasser7354"}}, players))
         self.assertFalse(bot.allowed(challenge | {"challenger": {"id": "king"}}, players))
         self.assertEqual(bot.opponents("StjepanZweig"), {"stjepanzweig"})
         self.assertFalse(bot.allowed(challenge, {"other"}))
@@ -193,12 +194,12 @@ class MemoryTests(unittest.TestCase):
         self.moves = "e2e4 d7d5 e4d5 d8d5 b1c3 d5e4 c3e4"
 
     @patch("bot.stream")
-    def test_two_opponents(self, stream):
-        players = bot.opponents("StjepanZweig,kingcerusher8534")
+    def test_multiple_opponents(self, stream):
+        players = bot.opponents("StjepanZweig,kingcerusher8534,agasser7354")
         chats = {name: bot.Banter(MagicMock(), name) for name in players}
         engine = MagicMock()
         engine.options = {"UCI_Elo": SimpleNamespace(min=1350, max=2850)}
-        for player in ["stjepanzweig", "kingcerusher8534", "unknown"]:
+        for player in ["stjepanzweig", "kingcerusher8534", "agasser7354", "unknown"]:
             game = {"gameId": player, "color": "white"}
             stream.return_value = [
                 dict(type="gameFull", black={"id": player}, rated=False, clock={},
@@ -211,6 +212,7 @@ class MemoryTests(unittest.TestCase):
             bot.play(None, engine, game, players, self.memory, 1650, chats)
         self.assertEqual(self.memory.strength("stjepanzweig", "rapid")["opponent_losses"], 1)
         self.assertEqual(self.memory.strength("kingcerusher8534", "rapid")["elo"], 1700)
+        self.assertEqual(self.memory.profile("agasser7354")["wins"], 1)
         self.assertFalse(self.memory.strength("unknown", "rapid"))
         self.assertFalse(chats["stjepanzweig"].muted)
         self.assertTrue(chats["kingcerusher8534"].muted)

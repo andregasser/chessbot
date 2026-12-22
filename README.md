@@ -1,12 +1,12 @@
 # ♞ Chessbot für Lichess
 
-[**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig** und **kingcerusher8534**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke an die Ergebnisse seines Gegners an. Für Blitz, Rapid und Classical merkt er sich jeweils den Elo-Wert und die laufende Niederlagenserie.
+[**alphadefeater3154**](https://lichess.org/@/alphadefeater3154) spielt mit Stockfish gegen **StjepanZweig**, **kingcerusher8534** und **agasser7354**. Der Bot startet bei **1650 Elo** und passt seine Spielstärke an die Ergebnisse seines Gegners an. Für Blitz, Rapid und Classical merkt er sich jeweils den Elo-Wert und die laufende Niederlagenserie.
 
 [Installation](#installation-auf-ubuntu) · [Erste Partie](#erste-partie) · [Spielstärke](#spielstärke) · [Betrieb](#betrieb) · [Fehlerhilfe](#fehlerhilfe)
 
 ## Erste Partie
 
-Wenn der Bot läuft, können beide zugelassenen Konten direkt auf Lichess spielen.
+Wenn der Bot läuft, können alle drei zugelassenen Konten direkt auf Lichess spielen.
 
 1. Auf dem [Bot-Profil](https://lichess.org/@/alphadefeater3154) **Herausfordern** wählen.
 2. **Standard** und **ungewertet** einstellen.
@@ -53,7 +53,7 @@ Trage den Token hinter `LICHESS_TOKEN=` ein. Speichere mit **Strg+O**, **Enter**
 | --- | --- | --- |
 | `BOT_USERNAME` | `alphadefeater3154` | Beim Start prüft der Bot Kontonamen und BOT-Status. |
 | `LICHESS_TOKEN` | leer | Persönlicher API-Token des Bot-Kontos |
-| `OPPONENT` | `StjepanZweig,kingcerusher8534` | Zugelassene Konten, durch Kommas getrennt. Großschreibung ist egal. |
+| `OPPONENT` | `StjepanZweig,kingcerusher8534,agasser7354` | Zugelassene Konten, durch Kommas getrennt. Großschreibung ist egal. |
 | `TRASH_TALK` | `true` | Mit `false` den Spielerchat des Bots dauerhaft abschalten. |
 | `START_ELO` | `1650` | Startwert für jede neue Kombination aus Gegner und Zeitkategorie |
 
@@ -71,12 +71,12 @@ sudo docker compose logs -f --tail=50 chessbot
 Nach erfolgreicher Kontoprüfung erscheint im Log diese Zeile.
 
 ```text
-alphadefeater3154 ist bereit für kingcerusher8534, stjepanzweig
+alphadefeater3154 ist bereit für agasser7354, kingcerusher8534, stjepanzweig
 ```
 
 **Strg+C** beendet die Logansicht. Der Bot läuft im Hintergrund weiter. Jetzt kannst du die [erste Partie](#erste-partie) starten.
 
-Bei einer vorhandenen Installation in der lokalen `.env` die Zeile `OPPONENT=StjepanZweig,kingcerusher8534` setzen und mit `sudo docker compose up -d --build` aktualisieren. Ein einzelner Name bleibt gültig.
+Bei einer vorhandenen Installation in der lokalen `.env` die Zeile `OPPONENT=StjepanZweig,kingcerusher8534,agasser7354` setzen und mit `sudo docker compose up -d --build` aktualisieren. Ein einzelner Name bleibt gültig.
 
 ## Spielstärke
 
