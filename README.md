@@ -90,7 +90,25 @@ Beispiel für vier Rapid-Partien ab 1650 Elo: Nach einem Sieg von StjepanZweig s
 
 Die Anpassung beträgt jeweils 50 Punkte innerhalb der Grenzen der installierten Stockfish-Version. Stockfish-Elo und Lichess-Wertungen sind nur bedingt vergleichbar. Die ersten Partien helfen, einen passenden Wert zu finden.
 
-Das Docker-Volume `strength` enthält die gespeicherten Werte unter `/data/strength.json`. Die Serie bleibt bei Neustarts erhalten. Bei älteren Einträgen beginnt die Zählung bei null. Änderungen an `START_ELO` lassen gespeicherte Werte unverändert.
+## Gegnergedächtnis
+
+Der Bot merkt sich die gemeinsamen Partien pro Lichess-Konto. Nach einer längeren Pause, bei einer runden Partienzahl oder einer Siegesserie kann er die Begrüßung anpassen. Er erkennt zehn Eröffnungen über ihre genaue Zugfolge und zählt geschlagene Damen, auch bei einem Damentausch. Die Sprüche beeinflussen die Zugwahl von Stockfish nicht.
+
+> Zwei Niederlagen am Stück. Noch eine und ich muss einen Gang runterschalten.
+
+Das Profil des eingestellten Gegners kannst du auf dem Server abrufen.
+
+```bash
+sudo docker compose exec chessbot python memory.py
+```
+
+- `games`, `wins`, `losses` und `draws` zählen abgeschlossene Partien aus Sicht des Gegners, über alle Zeitkategorien hinweg.
+- `last_played` ist der Zeitpunkt der letzten gespeicherten Partie in Unix-Sekunden. `peak` ist der höchste erfasste Elo-Zielwert des Bots.
+- `strength` enthält die nächste Spielstärke und die laufende Niederlagenserie pro Zeitkategorie. Änderungen an `START_ELO` lassen gespeicherte Werte unverändert.
+
+SQLite speichert die Partien einschließlich Zugfolge, die vom Bot gesendeten Sprüche und den Stummschaltstatus in `/data/chessbot.db` im vorhandenen Docker-Volume `strength`. Der Bot speichert keine Chattexte des Gegners. Mit `TRASH_TALK=false` bleibt die Statistik aktiv.
+
+**Update von der JSON-Version** — Beim ersten Start übernimmt der Bot die Elo-Werte, Serien und letzten Partie-IDs aus `/data/strength.json`. Die alte Datei bleibt unverändert. Die ausführliche Statistik beginnt ab dem Update. Für die Übernahme im bisherigen Compose-Verzeichnis starten und das Volume behalten.
 
 ## Betrieb
 
@@ -100,7 +118,7 @@ Alle Befehle im Verzeichnis mit der [compose.yaml](compose.yaml) ausführen. Doc
 | --- | --- |
 | Status prüfen | `sudo docker compose ps -a` |
 | Letzte Meldungen lesen | `sudo docker compose logs --tail=50 chessbot` |
-| Gespeicherte Spielstärken anzeigen | `sudo docker compose exec chessbot cat /data/strength.json` |
+| Gegnerprofil anzeigen | `sudo docker compose exec chessbot python memory.py` |
 | Änderungen an der `.env` übernehmen | `sudo docker compose up -d --force-recreate` |
 | Bot stoppen und Spielstärken behalten | `sudo docker compose down` |
 | Bot wieder starten | `sudo docker compose up -d` |
@@ -116,7 +134,7 @@ sudo docker compose logs --tail=30 chessbot
 ```
 
 > [!WARNING]
-> `docker compose down -v` löscht auch das Volume mit den gespeicherten Spielstärken.
+> `docker compose down -v` löscht auch das Volume mit dem gesamten Gegnergedächtnis und den Spielstärken.
 
 ## Fehlerhilfe
 

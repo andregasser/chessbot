@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 import os
 import time
 from pathlib import Path
@@ -8,6 +9,7 @@ import chess.engine
 import requests
 
 from banter import Banter
+from memory import Memory
 
 
 def allowed(challenge, opponent):
@@ -59,7 +61,7 @@ def post(session, endpoint):
         response.raise_for_status()
 
 
-def play(session, engine, game, opponent, path, start, chat=None):
+def play(session, engine, game, opponent, memory, start, chat=None):
     gid, color = game["gameId"], game["color"]
     previous = None
     for event in stream(session, "bot/game/stream/" + gid):
@@ -68,11 +70,10 @@ def play(session, engine, game, opponent, path, start, chat=None):
             if (event[other].get("id") != opponent or event["rated"]
                     or event["variant"]["key"] != "standard" or "clock" not in event):
                 return
+            speed = event["speed"]
+            record = memory.strength(opponent, speed)
             if chat:
-                chat.start(gid)
-            key = opponent + "/" + event["speed"]
-            data = json.loads(path.read_text()) if path.exists() else {}
-            record = data.get(key, {})
+                chat.start(gid, memory, record.get("opponent_losses", 0))
             bounds = engine.options["UCI_Elo"]
             elo = max(bounds.min, min(bounds.max, record.get("elo", start)))
             engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
@@ -91,14 +92,14 @@ def play(session, engine, game, opponent, path, start, chat=None):
             if record.get("game") == gid:
                 return
             if winner or state["status"] in {"draw", "stalemate"}:
-                elo, losses = adjust(
+                next_elo, losses = adjust(
                     elo, record.get("opponent_losses", 0), winner, color, bounds
                 )
-                data[key] = {"elo": elo, "opponent_losses": losses, "game": gid}
-                temp = path.with_suffix(".json.tmp")
-                temp.write_text(json.dumps(data))
-                temp.replace(path)
-                print(f"Nächste Stockfish-Elo für {key} = {elo}, Niederlagen des Gegners {losses}/3")
+                moves = state.get("moves", previous or "")
+                if not memory.save(gid, opponent, speed, color, winner, moves, elo, next_elo, losses):
+                    return
+                print(f"Nächste Stockfish-Elo für {opponent}/{speed} = {next_elo}, "
+                      f"Niederlagen des Gegners {losses}/3")
                 if chat:
                     chat.finish(winner, color)
             return
@@ -129,10 +130,11 @@ def main():
     start = int(os.getenv("START_ELO", "1650"))
     if not opponent or not token:
         raise SystemExit("OPPONENT und LICHESS_TOKEN prüfen")
-    path = Path(os.getenv("DATA_DIR", ".")) / "strength.json"
-    with requests.Session() as session, chess.engine.SimpleEngine.popen_uci(
-        os.getenv("STOCKFISH", "/usr/games/stockfish")
-    ) as engine:
+    folder = Path(os.getenv("DATA_DIR", "."))
+    stockfish = os.getenv("STOCKFISH", "/usr/games/stockfish")
+    with (closing(Memory(folder)) as memory,
+          requests.Session() as session,
+          chess.engine.SimpleEngine.popen_uci(stockfish) as engine):
         bounds = engine.options["UCI_Elo"]
         if not bounds.min <= start <= bounds.max:
             raise SystemExit(f"START_ELO muss zwischen {bounds.min} und {bounds.max} liegen")
@@ -152,7 +154,7 @@ def main():
                         game = event["game"]
                         break
                 # Lichess sends ongoing games again on reconnect.
-                play(session, engine, game, opponent, path, start, chat)
+                play(session, engine, game, opponent, memory, start, chat)
             except requests.RequestException as error:
                 code = error.response.status_code if error.response is not None else None
                 print("Lichess-Verbindungsfehler", code or type(error).__name__)

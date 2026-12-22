@@ -56,13 +56,15 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "strength.json"
             path.write_text(json.dumps({"friend/rapid": {"elo": 1800, "game": "old"}}))
-            bot.play(None, engine, game, "friend", path, 1650)
+            memory = bot.Memory(Path(folder))
+            self.addCleanup(memory.close)
+            bot.play(None, engine, game, "friend", memory, 1650)
             engine.configure.assert_called_with({"UCI_LimitStrength": True, "UCI_Elo": 1800})
-            result = json.loads(path.read_text())
-            self.assertEqual(result["friend/rapid"],
+            result = memory.strength("friend", "rapid")
+            self.assertEqual(result,
                              {"elo": 1800, "game": "abc", "opponent_losses": 1})
-            bot.play(None, engine, game, "friend", path, 1650)
-            self.assertEqual(json.loads(path.read_text()), result)
+            bot.play(None, engine, game, "friend", memory, 1650)
+            self.assertEqual(memory.strength("friend", "rapid"), result)
 
             event = stream.return_value[0]
             for gid, status, expected in [
@@ -74,8 +76,8 @@ class Tests(unittest.TestCase):
                 event["state"] = {"status": status}
                 if status == "mate":
                     event["state"]["winner"] = "white"
-                bot.play(None, engine, game | {"gameId": gid}, "friend", path, 1650)
-                saved = json.loads(path.read_text())["friend/rapid"]
+                bot.play(None, engine, game | {"gameId": gid}, "friend", memory, 1650)
+                saved = memory.strength("friend", "rapid")
                 self.assertEqual((saved["elo"], saved["opponent_losses"]), expected)
 
     @patch("bot.post")
@@ -90,13 +92,14 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, bot.chess.engine.SimpleEngine.popen_uci(
             os.getenv("STOCKFISH", "/usr/games/stockfish")
         ) as engine:
-            path = Path(folder) / "strength.json"
-            bot.play(None, engine, game, "friend", path, 1650)
+            memory = bot.Memory(Path(folder))
+            self.addCleanup(memory.close)
+            bot.play(None, engine, game, "friend", memory, 1650)
             post.assert_called_once()
             board = bot.chess.Board()
             board.push_uci("e2e4")
             board.push_uci(post.call_args.args[1].split("/")[-1])
-            self.assertEqual(json.loads(path.read_text())["friend/rapid"]["elo"], 1700)
+            self.assertEqual(memory.strength("friend", "rapid")["elo"], 1700)
 
 
 class ChatTests(unittest.TestCase):
@@ -143,3 +146,66 @@ class ChatTests(unittest.TestCase):
         self.assertTrue(self.chat.just_castled(board))
         board.pop()
         self.assertFalse(self.chat.just_castled(board))
+
+
+class MemoryTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name)
+        self.memory = bot.Memory(self.path)
+        self.addCleanup(self.memory.close)
+        self.moves = "e2e4 d7d5 e4d5 d8d5 b1c3 d5e4 c3e4"
+
+    def test_history(self):
+        for gid in ["a", "b", "c"]:
+            self.assertTrue(self.memory.save(gid, "friend", "rapid", "white", "black",
+                                             self.moves, 1650, 1700, 0))
+        self.assertFalse(self.memory.save("a", "friend", "rapid", "white", "white",
+                                          "", 1700, 1700, 1))
+        stats = self.memory.profile("friend")
+        self.assertTrue(stats["three_wins"])
+        self.assertEqual(stats["wins"], 3)
+        self.assertEqual(stats["queens"], 3)
+        self.assertEqual(stats["openings"], {"Skandinavisch": 3})
+        self.assertEqual(stats["peak"], 1700)
+        self.assertEqual(self.memory.profile("other")["games"], 0)
+        self.assertEqual(self.memory.strength("friend", "blitz"), {})
+        self.memory.save("d", "friend", "blitz", "black", None, self.moves, 1650, 1650, 0)
+        self.assertEqual(self.memory.profile("friend")["queens"], 3)
+        self.assertEqual(self.memory.profile("friend")["draws"], 1)
+        self.assertFalse(self.memory.profile("friend")["three_wins"])
+
+    def test_persistent_chat(self):
+        session = MagicMock()
+        chat = bot.Banter(session, "friend")
+        chat.start("game", self.memory, 2)
+        chat.after_move(bot.position({"moves": "e2e4"}), {"wtime": 90000, "btime": 90000})
+        message = session.post.call_args.kwargs["data"]["text"]
+        self.assertIn("Zwei Niederlagen", message)
+        chat.listen(dict(room="player", username="friend", text="!ruhe"))
+        reopened = bot.Memory(self.path)
+        self.addCleanup(reopened.close)
+        chat = bot.Banter(session, "friend")
+        chat.start("game", reopened)
+        chat.finish(None, "white")
+        session.post.assert_called_once()
+        chat.start("next", reopened, 2)
+        self.assertFalse(chat.muted)
+        self.assertNotEqual(chat.pick("opening", "hello", chat.greetings()), message)
+
+    def test_personal_messages(self):
+        with patch("memory.time.time", return_value=100):
+            for gid in ["a", "b"]:
+                self.memory.save(gid, "friend", "rapid", "white", "white",
+                                 self.moves, 1650, 1650, 1)
+        session = MagicMock()
+        chat = bot.Banter(session, "friend")
+        chat.start("c", self.memory)
+        self.assertIn("Tage Pause", chat.greetings()[0])
+        state = {"moves": self.moves, "btime": 60000, "wtime": 60000}
+        chat.after_move(bot.position(state), state)
+        self.assertIn("Skandinavisch", session.post.call_args.kwargs["data"]["text"])
+        self.memory.save("c", "friend", "rapid", "white", "white", self.moves, 1650, 1600, 0)
+        chat.finish("white", "white")
+        self.assertIn("3 Damen", session.post.call_args.kwargs["data"]["text"])

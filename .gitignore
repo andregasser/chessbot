@@ -3,3 +3,4 @@
 __pycache__/
 strength.json*
 /chessbot.tar.gz
+chessbot.db*
