@@ -27,14 +27,27 @@ class Tests(unittest.TestCase):
         challenge = dict(challenger={"id": "StjepanZweig"}, rated=False, speed="rapid",
                          variant={"key": "standard"}, timeControl={"type": "clock"})
         players = bot.opponents("StjepanZweig, kingcerusher8534, agasser7354, ")
-        self.assertTrue(bot.allowed(challenge, players))
-        self.assertTrue(bot.allowed(challenge | {"challenger": {"id": "kingcerusher8534"}}, players))
-        self.assertTrue(bot.allowed(challenge | {"challenger": {"id": "agasser7354"}}, players))
-        self.assertFalse(bot.allowed(challenge | {"challenger": {"id": "king"}}, players))
         self.assertEqual(bot.opponents("StjepanZweig"), {"stjepanzweig"})
-        self.assertFalse(bot.allowed(challenge, {"other"}))
-        for change in [dict(rated=True), dict(speed="bullet"), dict(variant={"key": "atomic"})]:
-            self.assertFalse(bot.allowed(challenge | change, players))
+        for player in players:
+            self.assertIsNone(bot.decline_reason(challenge | {"challenger": {"id": player}}, players))
+        for change, reason in [
+            (dict(challenger={"id": "king"}), "generic"),
+            (dict(rated=True), "casual"),
+            (dict(speed="bullet"), "tooFast"),
+            (dict(variant={"key": "atomic"}), "standard"),
+            (dict(timeControl={"type": "unlimited"}), "timeControl"),
+        ]:
+            self.assertEqual(bot.decline_reason(challenge | change, players), reason)
+        session = MagicMock()
+        bot.handle_challenge(session, challenge | dict(id="abc", rated=True), players)
+        session.post.assert_called_once_with("https://lichess.org/api/challenge/abc/decline",
+                                             data={"reason": "casual"}, timeout=10)
+        session.reset_mock()
+        bot.handle_challenge(session, challenge | dict(id="abc", direction="out"), players)
+        session.post.assert_not_called()
+        bot.handle_challenge(session, challenge | dict(id="abc"), players)
+        session.post.assert_called_once_with("https://lichess.org/api/challenge/abc/accept",
+                                             data=None, timeout=10)
 
     def test_elo(self):
         bounds = SimpleNamespace(min=1350, max=2850)

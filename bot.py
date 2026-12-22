@@ -12,15 +12,32 @@ from banter import Banter
 from memory import Memory, opponents
 
 
-def allowed(challenge, players):
-    return (
-        challenge.get("direction") != "out"
-        and challenge["challenger"]["id"].lower() in players
-        and not challenge["rated"]
-        and challenge["variant"]["key"] == "standard"
-        and challenge["timeControl"]["type"] == "clock"
-        and challenge["speed"] in {"blitz", "rapid", "classical"}
-    )
+def decline_reason(challenge, players):
+    if challenge["challenger"]["id"].lower() not in players:
+        return "generic"
+    if challenge["rated"]:
+        return "casual"
+    if challenge["variant"]["key"] != "standard":
+        return "standard"
+    if challenge["timeControl"]["type"] != "clock":
+        return "timeControl"
+    if challenge["speed"] in {"bullet", "ultraBullet"}:
+        return "tooFast"
+    if challenge["speed"] not in {"blitz", "rapid", "classical"}:
+        return "timeControl"
+    return None
+
+
+def handle_challenge(session, challenge, players):
+    if challenge.get("direction") == "out":
+        return
+    reason = decline_reason(challenge, players)
+    action = "decline" if reason else "accept"
+    detail = "Konto nicht freigeschaltet" if reason == "generic" else reason
+    print(f"Herausforderung von {challenge['challenger']['id']} "
+          f"({challenge['speed']}, {challenge['variant']['key']}, rated={challenge['rated']}) "
+          f"→ {detail or 'annehmen'}")
+    post(session, f"challenge/{challenge['id']}/{action}", {"reason": reason} if reason else None)
 
 
 def adjust(elo, losses, winner, color, bounds):
@@ -56,8 +73,8 @@ def stream(session, endpoint):
     raise requests.ConnectionError("Stream beendet")
 
 
-def post(session, endpoint):
-    with session.post("https://lichess.org/api/" + endpoint, timeout=10) as response:
+def post(session, endpoint, data=None):
+    with session.post("https://lichess.org/api/" + endpoint, data=data, timeout=10) as response:
         response.raise_for_status()
 
 
@@ -150,9 +167,7 @@ def main():
             try:
                 for event in stream(session, "stream/event"):
                     if event["type"] == "challenge":
-                        challenge = event["challenge"]
-                        action = "accept" if allowed(challenge, players) else "decline"
-                        post(session, f"challenge/{challenge['id']}/{action}")
+                        handle_challenge(session, event["challenge"], players)
                     elif event["type"] == "gameStart":
                         game = event["game"]
                         break
