@@ -161,3 +161,22 @@ python3 -m venv .venv
 ```
 
 Standardmäßig startet der Bot Stockfish unter `/usr/games/stockfish`. Für einen anderen Installationsort setze die Umgebungsvariable `STOCKFISH` auf den vollständigen Pfad zur ausführbaren Datei.
+
+## Conventional Commits
+
+Für neue Commits gilt [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Aktiviere den versionierten Hook einmal pro Entwicklungsklon im Projektverzeichnis. Er benötigt Python 3.
+
+```bash
+git config --local core.hooksPath .githooks
+```
+
+Schreibe den Betreff als `typ(bereich): beschreibung`. Der Bereich ist optional. Markiere inkompatible Änderungen mit `!` vor dem Doppelpunkt oder mit einem `BREAKING CHANGE:`-Footer. Trenne den Betreff mit einer Leerzeile vom weiteren Text.
+
+```text
+feat(chat): add a new greeting
+fix(memory): avoid counting a game twice
+docs: explain the server setup
+refactor(storage)!: replace the database format
+```
+
+Der [Hook](.githooks/commit-msg) prüft Betreff und Leerzeile. [GitHub Actions](.github/workflows/commits.yml) prüft neue Commits bei Pushes und Pull Requests mit demselben Skript. Die CI überspringt Merge-Commits. Ein fehlgeschlagener Check verhindert einen Merge nur, wenn er in den GitHub-Regeln für den Branch als erforderlich markiert ist.
