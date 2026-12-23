@@ -1,4 +1,5 @@
 import random
+import threading
 import time
 
 import chess
@@ -154,16 +155,87 @@ LINES = {
 }
 
 
+ALIASES = {"!hilfe": "!help", "!ruhe": "!mute", "!bilanz": "!stats",
+           "!rivalen": "!rivals", "!spitzname": "!nickname"}
+
+HELP = [
+    "!help: explain all commands", "!stats: your overall record",
+    "!h2h: record at this time control", "!form: last 10 results, newest right",
+    "!elo: current engine strength", "!ranking: top 3 league scores",
+    "!rivals: who beat me most", "!nickname: your earned title",
+    "!achievements: all badges and requirements", "!roast: ask for a jab",
+    "!boss 1-5: queue 1800/2000/2200/2500/full strength for your next casual game",
+    "!roulette: queue secret strength for your next casual game",
+    "!normal: cancel queued mode", "!mute: silence me for this game",
+]
+
+# Keep the existing badge names as stable keys for the local profile.
+BADGES = {
+    "First Blood": ("First Blood", "win once"),
+    "Kingslayer": ("Kingslayer", "beat 2000+ Elo or Boss 5"),
+    "On Fire": ("On Fire", "win 3 straight"),
+    "Angsthase": ("Chicken", "draw 5 straight"),
+    "Wohltäter": ("Benefactor", "lose 10 queens incl. trades"),
+    "Stammkunde": ("Regular", "lose 25 games"),
+    "Masochist": ("Masochist", "finish 100 games"),
+    "Blitzkrieg": ("Blitzkrieg", "win in 1-38 half-moves"),
+    "Weltenbummler": ("Globetrotter", "play 5 recognized openings"),
+    "GOAT": ("GOAT", "win 10 straight"),
+}
+for level, (_, target) in BOSSES.items():
+    strength = f"{target} Elo" if target else "full strength"
+    BADGES[f"Boss {level}"] = (f"Boss {level}", f"beat !boss {level} ({strength})")
+
+TITLES = {
+    "Frischling": "Rookie", "Bot-Schreck": "Bot Slayer", "Friedensrichter": "Peacemaker",
+    "Damenlieferant": "Queen Courier", "Siliziumschreck": "Silicon Slayer",
+    "Revancheminister": "Minister of Rematches", "Brettrebell": "Board Rebel",
+}
+
+ROASTS = {
+    "cocky": ["I'd explain my plan, but you're still trying to find yours.",
+              "I could play blindfolded. You seem to be doing fine with it.",
+              "Do you want the rematch now or shall we finish the paperwork first?"],
+    "playful": ["Your pieces are doing group work without a group chat.",
+                "Is that a new opening or did your cat walk across the keyboard?",
+                "You play by feel. How does it feel right now?"],
+    "humbled": ["I had a great roast lined up. Then I saw our head-to-head.",
+                "I could roast you, but you've been cooking me lately.",
+                "My best move lately has been changing the subject."],
+}
+
+
+def pages(entries):
+    chunks = []
+    for entry in entries:
+        if chunks and len(chunks[-1]) + len(entry) + 3 <= 130:
+            chunks[-1] += " · " + entry
+        else:
+            chunks.append(entry)
+    return "\n".join(f"[{i}/{len(chunks)}] {text}" for i, text in enumerate(chunks, 1))
+
+
+def mood(results):
+    # The database records results from the human player's perspective.
+    recent = results[-3:]
+    score = recent.count("loss") - recent.count("win")
+    return "cocky" if score >= 2 else "humbled" if score <= -2 else "playful"
+
+
 class Banter:
     def __init__(self, session, opponent, players=None):
         self.players = players or {opponent}
         self.session = session
         self.opponent = opponent
         self.game_id = None
+        self.stop_pages = threading.Event()
 
     def start(self, game_id, memory=None, losses=0, *, elo=None, speed=None, mode="normal"):
         # Keep muted and sent messages across stream reconnects.
         if self.game_id != game_id:
+            self.stop_pages.set()
+            self.stop_pages = threading.Event()
+            self.mood = mood(memory.form(self.opponent) if memory else [])
             self.game_id = game_id
             self.memory = memory
             self.stats = memory.profile(self.opponent) if memory else {}
@@ -179,12 +251,17 @@ class Banter:
                              if slot.startswith("middle:")]
             self.used = set()
 
+    def stop_output(self):
+        self.stop_pages.set()
+
     def listen(self, event):
         if self.muted or event["room"] != "player" or event["username"].lower() != self.opponent:
             return
         command = event["text"].strip().lower()
-        if command == "!ruhe":
+        command = ALIASES.get(command, command)
+        if command == "!mute":
             self.muted = True
+            self.stop_pages.set()
             if self.memory:
                 self.memory.remember(self.game_id, "mute", self.opponent, "")
             return
@@ -192,68 +269,88 @@ class Banter:
             return
         reply = self.reply(command)
         if reply:
+            first, *rest = reply.splitlines()
             self.next_reply = time.monotonic() + 5
-            self.next_line = time.monotonic() + 20
-            self.send(reply)
+            self.next_line = self.next_reply + 15
+            if self.send(first) and rest:
+                self.next_reply = float("inf")
+                threading.Thread(target=self.send_pages, daemon=True,
+                                 args=(self.game_id, self.stop_pages, rest)).start()
+
+    def send_pages(self, gid, stop, lines):
+        for line in lines:
+            if stop.wait(3) or not self.send(line, gid):
+                return
+        if not stop.is_set() and gid == self.game_id:
+            self.next_reply = time.monotonic() + 5
+            self.next_line = self.next_reply + 15
 
     def reply(self, command):
-        if command == "!hilfe":
-            return ("!hilfe · !boss 1–5 · !roulette · !normal · !form · !rivalen · !bilanz · !h2h · "
-                    "!elo · !achievements · !ranking · !spitzname · !roast · !ruhe")
+        command = ALIASES.get(command, command)
+        if command == "!help":
+            return pages(HELP)
         if command.split()[:1] == ["!boss"]:
             args = command.split()
             if len(args) != 2 or args[1] not in BOSSES:
-                return "Wähle !boss 1 bis !boss 5 (1800, 2000, 2200, 2500, volle Stärke)."
+                return "Choose !boss 1 to !boss 5 (1800, 2000, 2200, 2500, full strength)."
             level = args[1]
             self.memory.queue_mode(self.opponent, self.game_id, level)
-            name, target = BOSSES[level]
-            strength = f"{target} Elo" if target else "volle Stärke"
-            return f"Nächste ungewertete Partie: {name} ({strength}). Ich halte fest, das war deine Idee."
+            target = BOSSES[level][1]
+            strength = f"{target} Elo" if target else "full strength"
+            return f"Next casual game: Boss {level} ({strength}). For the record, this was your idea."
         if command in {"!roulette", "!normal"}:
             self.memory.queue_mode(self.opponent, self.game_id, command[1:])
             if command == "!normal":
-                return "Reservierung gelöscht. Die aktuelle Partie bleibt unverändert."
-            return "Roulette für die nächste ungewertete Partie. Die Stärke verrate ich dir erst danach."
+                return "Queue cleared. This game stays as it is."
+            return "Roulette queued for your next casual game. I'll reveal my strength at the end."
         if command == "!form":
             results = self.memory.form(self.opponent)
             if not results:
-                return "Noch keine abgeschlossene Partie. Die erste Farbe bestimmst du gerade."
+                return "No completed games yet."
             icons = {"win": "🟢", "loss": "🔴", "draw": "🟡"}
-            return "Deine Form (neueste rechts): " + "".join(icons[r] for r in results)
-        if command == "!rivalen":
-            return self.rivalry()
+            return "Your form (newest right): " + "".join(icons[r] for r in results)
+        if command == "!rivals":
+            leaders, wins = self.memory.rivals(self.players)
+            if not leaders:
+                return "Nobody has beaten me yet."
+            if len(leaders) > 1:
+                return f"Tied at {wins} wins against me: " + ", ".join(leaders[:3])
+            if leaders[0] == self.opponent:
+                return f"You're my nemesis. Wins against me: {wins}."
+            return f"{leaders[0]} leads with {wins} wins against me. No pressure."
         if command == "!achievements":
-            awards = self.stats["achievements"]
-            if awards:
-                return "Erfolge: " + ", ".join(awards).replace(", Boss ", ", B")
-            return "Noch kein Abzeichen. Schlag mich einmal für First Blood. Wie schwer kann das sein?"
+            earned = self.stats["achievements"]
+            return pages([f"{len(earned)}/{len(BADGES)} earned. + earned, - locked"] + [
+                f"{'+' if key in earned else '-'} {name}: {rule}"
+                for key, (name, rule) in BADGES.items()
+            ])
         if command == "!ranking":
             scores = self.memory.ranking(self.players)
             if not scores:
-                return "Die Liga wartet auf die erste abgeschlossene Partie."
-            return "Liga · " + " · ".join(
+                return "No league games yet."
+            return "League · " + " · ".join(
                 f"{pos}. {name} {rating}" for pos, (name, rating) in enumerate(scores[:3], 1)
             )
-        if command == "!spitzname":
-            return f"Ich nenne dich {self.stats['nickname']}. Beschwerden bitte direkt auf dem Brett."
+        if command == "!nickname":
+            title = self.stats["nickname"]
+            return f"Your nickname: {TITLES.get(title, title)}. Appeals accepted over the board."
         if command == "!elo":
             if self.mode == "roulette":
-                return "Netter Versuch. Beim Roulette bleibt die Stärke bis zum Ende geheim."
+                return "Nice try. Roulette strength stays secret until the end."
             if self.mode == "5":
-                return "Gottmodus. Stockfish spielt ohne Elo-Begrenzung."
-            return f"Stockfish spielt heute mit {self.elo} Elo. Die Ausreden sind unbegrenzt."
-        if command == "!bilanz":
+                return "Boss 5: full Stockfish strength, no Elo limit."
+            return f"Stockfish target: {self.elo} Elo."
+        if command == "!stats":
             s = self.stats
-            if not s["games"]:
-                return "Unsere erste Partie. Noch kannst du behaupten, du wärst gegen mich ungeschlagen."
-            return (f"Partien gesamt: {s['games']} · Deine Siege: {s['wins']} · "
-                    f"Remis: {s['draws']} · Deine Niederlagen: {s['losses']}")
+            return (f"Games: {s['games']} · Your wins: {s['wins']} · "
+                    f"Draws: {s['draws']} · Losses: {s['losses']}")
         if command == "!h2h":
             score = self.memory.score(self.opponent, self.speed)
-            return (f"{self.speed.capitalize()} · Siege du gegen mich "
-                    f"{score['wins']}:{score['losses']} · Remis: {score['draws']}")
+            return (f"{self.speed.capitalize()} · Wins (you vs me): "
+                    f"{score['wins']}:{score['losses']} · Draws: {score['draws']}")
         if command == "!roast":
-            line = self.pick("middle", "middle", ())
+            pool = ROASTS[self.mood]
+            line = random.choice([text for text in pool if text not in self.used] or pool)
             self.used.add(line)
             return line
 
@@ -296,6 +393,10 @@ class Banter:
                              "muss sich morgen im Büro die Analyse anhören.")
         if not lines and self.memory and count % 3 == 2:
             lines.append(self.rivalry())
+        if self.mood == "cocky":
+            lines.append("Ich hab schon mal den Punkt eingetragen. Sag Bescheid, falls ich den Radiergummi brauche.")
+        elif self.mood == "humbled":
+            lines.append("Ich hatte einen frechen Spruch vorbereitet. Dann hab ich unsere letzten Partien gesehen.")
         if not lines and count >= 1 and stats.get("nickname"):
             title = stats["nickname"]
             lines.append(f"Na, {title}. Spielen wir heute um Punkte oder wieder um Ausreden?")
@@ -320,22 +421,26 @@ class Banter:
         if self.send(line) and self.memory:
             self.memory.remember(self.game_id, slot, self.opponent, line)
 
-    def send(self, line):
+    def send(self, line, gid=None):
+        gid = gid or self.game_id
         try:
             with self.session.post(
-                f"https://lichess.org/api/bot/game/{self.game_id}/chat",
+                f"https://lichess.org/api/bot/game/{gid}/chat",
                 data={"room": "player", "text": line},
                 timeout=1,
             ) as response:
                 response.raise_for_status()
             return True
         except requests.RequestException as error:
-            self.muted = True
+            if gid == self.game_id:
+                self.muted = True
             print("Chat für diese Partie deaktiviert", type(error).__name__)
             return False
 
     def after_move(self, board, state):
         if self.muted or min(state["wtime"], state["btime"]) < 30000:
+            return
+        if self.next_reply == float("inf"):
             return
         if board.ply() <= 2:
             if self.mode == "roulette":
@@ -348,7 +453,8 @@ class Banter:
             return
 
         ply = board.ply()
-        if len(self.comments) >= 4 or time.monotonic() < self.next_line:
+        limit = {"humbled": 1, "playful": 3, "cocky": 4}[self.mood]
+        if len(self.comments) >= limit or time.monotonic() < self.next_line:
             return
         if self.comments and ply - max(self.comments) < 8:
             return
@@ -379,6 +485,7 @@ class Banter:
         self.say(f"middle:{ply}", topic, personal)
 
     def finish(self, winner, color):
+        self.stop_output()
         topic = "draw" if not winner else "win" if winner == color else "loss"
         personal = []
         if self.memory:

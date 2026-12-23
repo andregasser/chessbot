@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import bot
-from banter import LINES
+from banter import BADGES, HELP, LINES, ROASTS, mood
 
 
 class Tests(unittest.TestCase):
@@ -183,6 +183,8 @@ class ChatTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             memory = bot.Memory(Path(folder))
             self.addCleanup(memory.close)
+            for gid in ("one", "two"):
+                memory.save(gid, "friend", "rapid", "white", "white", "", 1650, 1650, 0)
             self.chat.start("long", memory)
             for ply in range(1, 52):
                 board.push_uci(["g1f3", "g8f6", "f3g1", "f6g8"][(ply - 1) % 4])
@@ -309,28 +311,26 @@ class MemoryTests(unittest.TestCase):
         ]:
             self.memory.save(gid, player, speed, "white", winner, "", 1650, 1650, 0)
         chat.start("new", self.memory, elo=1750, speed="rapid")
-        event = dict(username="Friend", room="player", text="!hilfe")
+        event = dict(username="Friend", room="player", text="!nickname")
         clock.return_value = 0
         chat.listen(event | {"room": "spectator"})
         chat.listen(event | {"username": "other"})
         chat.listen(event | {"text": "!unknown"})
         session.post.assert_not_called()
         chat.listen(event)
-        help_text = session.post.call_args.kwargs["data"]["text"]
-        for command in ("!elo", "!bilanz", "!h2h", "!roast", "!ruhe"):
-            self.assertIn(command, help_text)
+        self.assertIn("nickname", session.post.call_args.kwargs["data"]["text"])
         chat.listen(event)
         session.post.assert_called_once()
         for index, (command, expected) in enumerate([
-            (" !ELO ", "1750"), ("!bilanz", "Partien gesamt: 3"),
-            ("!h2h", "Rapid · Siege du gegen mich 1:0 · Remis: 1"),
+            (" !ELO ", "1750"), ("!stats", "Games: 3"),
+            ("!h2h", "Rapid · Wins (you vs me): 1:0 · Draws: 1"),
         ], start=1):
             clock.return_value = 5 * index
             chat.listen(event | {"text": command})
             self.assertIn(expected, session.post.call_args.kwargs["data"]["text"])
         clock.return_value = 20
         chat.listen(event | {"text": "!roast"})
-        self.assertIn(session.post.call_args.kwargs["data"]["text"], LINES["middle"])
+        self.assertIn(session.post.call_args.kwargs["data"]["text"], ROASTS[chat.mood])
         chat.listen(event | {"text": "!ruhe"})
         clock.return_value = 30
         chat.listen(event)
@@ -367,14 +367,14 @@ class MemoryTests(unittest.TestCase):
         self.addCleanup(reopened.close)
         chat = bot.Banter(MagicMock(), "friend", {"friend", "other", "new"})
         chat.start("newgame", reopened)
-        self.assertIn("Bot-Schreck", chat.reply("!spitzname"))
+        self.assertIn("Bot Slayer", chat.reply("!nickname"))
         self.assertIn("1. friend", chat.reply("!ranking"))
         self.assertIn("2. other 1634", chat.reply("!ranking"))
         self.assertNotIn("hidden", chat.reply("!ranking"))
         self.assertNotIn("new", chat.reply("!ranking"))
-        for command in ("!achievements", "!ranking", "!spitzname"):
-            self.assertIn(command, chat.reply("!hilfe"))
-        for award in ("First Blood", "Kingslayer", "On Fire", "GOAT", "Blitzkrieg", "Wohltäter"):
+        for command in ("!achievements", "!ranking", "!nickname"):
+            self.assertIn(command, chat.reply("!help"))
+        for award in ("First Blood", "Kingslayer", "On Fire", "GOAT", "Blitzkrieg", "Benefactor"):
             self.assertIn(award, chat.reply("!achievements"))
         reopened.save("end", "friend", "rapid", "white", "white", "", 1650, 1650, 1)
         stats = reopened.profile("friend")
@@ -384,9 +384,9 @@ class MemoryTests(unittest.TestCase):
     def test_league_boundaries(self):
         chat = bot.Banter(MagicMock(), "friend")
         chat.start("first", self.memory)
-        self.assertIn("erste", chat.reply("!ranking"))
-        self.assertIn("Noch kein", chat.reply("!achievements"))
-        self.assertIn("Frischling", chat.reply("!spitzname"))
+        self.assertIn("No league", chat.reply("!ranking"))
+        self.assertIn("0/15 earned", chat.reply("!achievements"))
+        self.assertIn("Rookie", chat.reply("!nickname"))
         self.memory.save("first", "friend", "rapid", "white", "black",
                          " ".join(["g1f3 g8f6 f3g1 f6g8"] * 10), 1950, 2000, 0)
         chat.finish("black", "white")
@@ -412,8 +412,8 @@ class MemoryTests(unittest.TestCase):
         chat = bot.Banter(MagicMock(), "friend")
         chat.start("a", self.memory)
         chat.listen(dict(room="player", username="Friend", text=" !Boss  3 "))
-        self.assertIn("Albtraum", chat.session.post.call_args.kwargs["data"]["text"])
-        self.assertIn("Wähle", chat.reply("!boss 6"))
+        self.assertIn("Boss 3", chat.session.post.call_args.kwargs["data"]["text"])
+        self.assertIn("Choose", chat.reply("!boss 6"))
         with closing(bot.Memory(self.path)) as db:
             for player, gid, rated in [
                 ("friend", "a", False), ("friend", "b", True), ("other", "c", False)
@@ -475,14 +475,70 @@ class MemoryTests(unittest.TestCase):
     def test_form_and_rivalries(self):
         chat = bot.Banter(MagicMock(), "friend", {"friend", "other"})
         chat.start("g", self.memory)
-        self.assertIn("Noch keine", chat.reply("!form"))
-        self.assertIn("niemand", chat.reply("!rivalen"))
+        self.assertIn("No completed", chat.reply("!form"))
+        self.assertIn("Nobody", chat.reply("!rivals"))
         for i, result in enumerate(["white"] * 9 + [None, "black"]):
             self.memory.save(str(i), "friend", "rapid", "white", result, "", 1650, 1650, 0)
         self.assertTrue(chat.reply("!form").endswith("🔴" * 8 + "🟡🟢"))
         self.assertEqual(len(self.memory.form("friend")), 10)
-        self.assertIn("Erzfeind", chat.reply("!rivalen"))
+        self.assertIn("nemesis", chat.reply("!rivals"))
         self.memory.save("tie", "other", "rapid", "white", "black", "", 1650, 1700, 0)
-        self.assertIn("Geteilte", chat.reply("!rivalen"))
+        self.assertIn("Tied", chat.reply("!rivals"))
         self.memory.save("lead", "other", "rapid", "white", "black", "", 1700, 1750, 0)
-        self.assertIn("other", chat.reply("!rivalen"))
+        self.assertIn("other", chat.reply("!rivals"))
+
+    def test_english_lists(self):
+        chat = bot.Banter(MagicMock(), "friend")
+        chat.start("game", self.memory)
+        self.assertEqual(len(HELP), 14)
+        self.assertEqual(len(BADGES), 15)
+        self.assertIsNone(chat.reply("!rage"))
+        self.assertEqual(chat.reply("!hilfe"), chat.reply("!help"))
+        for command in ("!help", "!achievements"):
+            pages = chat.reply(command).splitlines()
+            for i, page in enumerate(pages, 1):
+                self.assertTrue(page.startswith(f"[{i}/{len(pages)}]"))
+                self.assertLessEqual(len(page), 140)
+        for entry in HELP:
+            self.assertIn(entry, chat.reply("!help"))
+        chat.stats["achievements"] = ["First Blood", "Boss 2"]
+        awards = chat.reply("!achievements")
+        for key, (name, rule) in BADGES.items():
+            mark = "+" if key in chat.stats["achievements"] else "-"
+            self.assertIn(f"{mark} {name}: {rule}", awards)
+
+    @patch("banter.threading.Thread")
+    def test_help_delivery_and_mute(self, worker):
+        session = MagicMock()
+        chat = bot.Banter(session, "friend")
+        chat.start("game", self.memory)
+        event = dict(room="player", username="Friend", text="!HELP")
+        chat.listen(event)
+        gid, stop, rest = worker.call_args.kwargs["args"]
+        with patch.object(stop, "wait", return_value=False):
+            chat.send_pages(gid, stop, rest)
+        sent = [call.kwargs["data"]["text"] for call in session.post.call_args_list]
+        self.assertEqual(sent, chat.reply("!help").splitlines())
+        chat.listen(event | {"text": "!mute"})
+        chat.send_pages(gid, stop, rest)
+        self.assertEqual(len(sent), session.post.call_count)
+        self.assertTrue(chat.muted)
+
+    def test_automatic_mood(self):
+        self.assertEqual(mood([]), "playful")
+        self.assertEqual(mood(["win", "loss", "draw"]), "playful")
+        self.assertEqual(mood(["loss", "win", "win", "draw"]), "humbled")
+        self.assertEqual(mood(["loss", "loss"]), "cocky")
+
+    @patch("banter.threading.Thread")
+    def test_game_end_cancels_list(self, worker):
+        session = MagicMock()
+        chat = bot.Banter(session, "friend")
+        chat.start("game", self.memory)
+        chat.listen(dict(room="player", username="friend", text="!achievements"))
+        args = worker.call_args.kwargs["args"]
+        chat.finish(None, "white")
+        chat.start("next", self.memory)
+        chat.send_pages(*args)
+        self.assertEqual(session.post.call_count, 2)
+        self.assertFalse(chat.stop_pages.is_set())

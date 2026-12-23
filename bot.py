@@ -118,6 +118,8 @@ def play(session, engine, game, players, memory, start, chats=None):
             continue
 
         if state["status"] != "started":
+            if chat:
+                chat.stop_output()
             winner = state.get("winner")
             if record.get("game") == gid:
                 return

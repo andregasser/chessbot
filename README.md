@@ -22,30 +22,32 @@ Zwischen zwei Kommentaren im laufenden Spiel liegen mindestens 20 Sekunden und v
 
 > Stark gespielt! Ich geh kurz in den Container und mach die Tür zu.
 
-Mit **`!ruhe`** im Spielerchat kann der Gegner die Sprüche für den Rest der Partie abschalten. Unter 30 Sekunden Restzeit auf einer der beiden Uhren lässt der Bot Kommentare während des Spiels aus. Die [Sprüche](banter.py) werden lokal ausgewählt.
+Mit **`!mute`** im Spielerchat kann der Gegner die Sprüche für den Rest der Partie abschalten. Unter 30 Sekunden Restzeit auf einer der beiden Uhren lässt der Bot Kommentare während des Spiels aus. Die [Sprüche](banter.py) werden lokal ausgewählt.
+
+**Automatische Laune.** Der Bot betrachtet vor jeder Partie die letzten drei Ergebnisse gegen dieses Konto. Liegt er mindestens zwei Siege vorn, wird er übermütig und kommentiert bis zu viermal während des Spiels. Liegt er mindestens zwei Siege hinten, reagiert er selbstironisch und kommentiert höchstens einmal. Sonst bleibt er spielerisch und kommentiert bis zu dreimal. Die automatischen Sprüche bleiben deutsch. Auch die englische Antwort auf `!roast` hängt von der Laune ab. Die Laune verändert die Spielstärke nicht.
 
 ## Chatbefehle
 
-Sende während deiner Partie **einen Befehl pro Nachricht** im Lichess-Spielerchat. Probiere zuerst `!hilfe`. Groß- und Kleinschreibung spielen keine Rolle. Der Bot reagiert nur auf seinen aktuellen Gegner und nur bei aktiviertem Chat (`TRASH_TALK=true`).
+Befehle und Antworten sind auf Englisch. Die bisherigen deutschen Befehle bleiben als Aliase gültig. Sende während deiner Partie **einen Befehl pro Nachricht** im Lichess-Spielerchat. Probiere zuerst `!help`. Groß- und Kleinschreibung spielen keine Rolle. Der Bot reagiert nur auf seinen aktuellen Gegner und nur bei aktiviertem Chat (`TRASH_TALK=true`).
 
 | Befehl | Antwort |
 | --- | --- |
-| `!hilfe` | Übersicht der Befehle |
+| `!help` | Alle 14 Befehle mit englischer Erklärung |
 | `!boss 1` bis `!boss 5` | Boss für die nächste ungewertete Partie wählen |
 | `!roulette` | Zufällige geheime Stärke für die nächste ungewertete Partie |
 | `!normal` | Eigene Reservierung löschen |
 | `!form` | Deine letzten zehn Ergebnisse, neuestes rechts. 🟢 Sieg · 🟡 Remis · 🔴 Niederlage |
-| `!rivalen` | Wer hat den Bot am häufigsten besiegt? |
-| `!bilanz` | Eigene Siege, Remis und Niederlagen über alle Zeitkategorien |
+| `!rivals` | Wer hat den Bot am häufigsten besiegt? |
+| `!stats` | Eigene Siege, Remis und Niederlagen über alle Zeitkategorien |
 | `!h2h` | Siege des Spielers und des Bots im direkten Vergleich sowie Remis in der aktuellen Zeitkategorie |
 | `!elo` | Aktuelle Stockfish-Stärke. Bei Roulette bleibt sie bis zum Ende geheim. |
-| `!achievements` | Alle bisher freigeschalteten Abzeichen |
+| `!achievements` | Alle 15 Abzeichen mit Bedingungen und Status (+ erreicht, − offen) |
 | `!ranking` | Die drei besten freigeschalteten Konten mit mindestens einer normalen Partie und ihre [Ligapunkte](#liga-abzeichen-und-spitznamen) |
-| `!spitzname` | Dein aktueller Spitzname |
+| `!nickname` | Dein aktueller Spitzname |
 | `!roast` | Ein zusätzlicher Spruch auf Bestellung |
-| `!ruhe` | Alle Chatnachrichten des Bots bis zum Ende der Partie abschalten |
+| `!mute` | Alle Chatnachrichten des Bots bis zum Ende der Partie abschalten |
 
-Die Bilanz umfasst nur abgeschlossene Partien im lokalen Gegnergedächtnis. Antworten zählen zusätzlich zu den automatischen Nachrichten. Nach einer Antwort ignoriert der Bot fünf Sekunden lang weitere Befehle. `!ruhe` wirkt immer sofort.
+Die Bilanz umfasst nur abgeschlossene Partien im lokalen Gegnergedächtnis. Antworten zählen zusätzlich zu den automatischen Nachrichten. Die Listen erscheinen in nummerierten Nachrichten im Abstand von drei Sekunden. Warte nach der letzten Nachricht fünf Sekunden bis zum nächsten Befehl. `!mute` wirkt immer sofort.
 
 ## Boss und Roulette
 
@@ -73,7 +75,7 @@ Die Liga zählt alle abgeschlossenen normalen Partien im lokalen SQLite-Gedächt
 
 **Rangliste.** Jedes Konto startet intern bei 1650 Punkten. Pro Partie berechnet der Bot die Elo-Erwartung gegen die damals eingestellte Stockfish-Stärke und addiert `32 × (Ergebnis − Erwartung)`. Ein Sieg zählt 1, ein Remis 0,5 und eine Niederlage 0. Ein Sieg gegen einen gleich starken Bot bringt also 16 Punkte. Alle Zeitkategorien zählen zusammen. Bei gleicher gerundeter Punktzahl entscheidet die alphabetische Reihenfolge. Mit wenigen Partien kann die Platzierung noch stark schwanken.
 
-**Rivalitäten.** Der Bot zählt die Siege jedes zugelassenen Kontos gegen ihn über alle Zeitkategorien. Wer allein vorne liegt, wird zum persönlichen Erzfeind. Bei Gleichstand teilt ihr euch die Führung. Gelegentlich erinnert der Bot in der Begrüßung an die Konkurrenz. Mit `!rivalen` kannst du den Stand selbst abfragen.
+**Rivalitäten.** Der Bot zählt die Siege jedes zugelassenen Kontos gegen ihn über alle Zeitkategorien. Wer allein vorne liegt, wird zum persönlichen Erzfeind. Bei Gleichstand teilt ihr euch die Führung. Gelegentlich erinnert der Bot in der Begrüßung an die Konkurrenz. Mit `!rivals` kannst du den Stand selbst abfragen.
 
 **Spitznamen.** Der Bot passt die Anrede an den Verlauf an. Drei Siege in Folge machen dich zum „Bot-Schreck“. Wer mindestens drei Damen verliert und im Schnitt mindestens eine pro zwei Partien abgibt, kann „Damenlieferant“ werden. Auch häufige Remis und wiederkehrende Eröffnungen zählen. Der Spitzname kann sich ändern, verdiente Abzeichen bleiben.
 
@@ -82,15 +84,16 @@ Die Liga zählt alle abgeschlossenen normalen Partien im lokalen SQLite-Gedächt
 | Abzeichen | Voraussetzung aus Spielersicht |
 | --- | --- |
 | First Blood | Erster Sieg |
-| Kingslayer | Sieg gegen mindestens 2000 Stockfish-Elo |
+| Kingslayer | Sieg gegen mindestens 2000 Stockfish-Elo oder Boss 5 |
 | On Fire | 3 Siege in Folge |
 | GOAT | 10 Siege in Folge |
-| Angsthase | 5 Remis in Folge |
-| Wohltäter | 10 geschlagene eigene Damen, auch bei Damentausch |
-| Stammkunde | 25 Niederlagen |
+| Chicken (Angsthase) | 5 Remis in Folge |
+| Benefactor (Wohltäter) | 10 geschlagene eigene Damen, auch bei Damentausch |
+| Regular (Stammkunde) | 25 Niederlagen |
 | Masochist | 100 abgeschlossene Partien |
 | Blitzkrieg | Sieg vor dem 20. Zug von Weiß mit mindestens einem gespielten Halbzug |
-| Weltenbummler | 5 verschiedene erkannte Eröffnungen |
+| Globetrotter (Weltenbummler) | 5 verschiedene erkannte Eröffnungen |
+| Boss 1 bis Boss 5 | Jeweils ein Abzeichen für den Sieg im entsprechenden Boss-Modus |
 
 ## Installation auf Ubuntu
 
