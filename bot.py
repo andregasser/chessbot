@@ -12,10 +12,10 @@ from banter import Banter
 from memory import Memory, opponents
 
 
-def decline_reason(challenge, players, accept_rated=True):
+def decline_reason(challenge, players):
     if challenge["challenger"]["id"].lower() not in players:
         return "generic"
-    if challenge["rated"] and not accept_rated:
+    if challenge["rated"]:
         return "casual"
     if challenge["variant"]["key"] != "standard":
         return "standard"
@@ -28,10 +28,10 @@ def decline_reason(challenge, players, accept_rated=True):
     return None
 
 
-def handle_challenge(session, challenge, players, accept_rated=True):
+def handle_challenge(session, challenge, players):
     if challenge.get("direction") == "out":
         return
-    reason = decline_reason(challenge, players, accept_rated)
+    reason = decline_reason(challenge, players)
     action = "decline" if reason else "accept"
     detail = "Konto nicht freigeschaltet" if reason == "generic" else reason
     print(f"Herausforderung von {challenge['challenger']['id']} "
@@ -86,7 +86,7 @@ def play(session, engine, game, players, memory, start, chats=None):
         if event["type"] == "gameFull":
             other = "black" if color == "white" else "white"
             opponent = (event[other].get("id") or "").lower()
-            # Resume accepted games even if the challenge preference has changed.
+            # Finish games already accepted before the switch to casual-only play.
             if (opponent not in players
                     or event["variant"]["key"] != "standard" or "clock" not in event):
                 return
@@ -174,7 +174,6 @@ def main():
             raise SystemExit(f"START_ELO muss zwischen {bounds.min} und {bounds.max} liegen")
         session.headers["Authorization"] = "Bearer " + token
         verify_account(session, expected)
-        accept_rated = os.getenv("ACCEPT_RATED", "true").strip().lower() in {"true", "1", "yes"}
         enabled = os.getenv("TRASH_TALK", "true").strip().lower() in {"true", "1", "yes"}
         chats = {name: Banter(session, name, players) for name in players} if enabled else {}
         print(f"{expected} ist bereit für {', '.join(sorted(players))}")
@@ -182,7 +181,7 @@ def main():
             try:
                 for event in stream(session, "stream/event"):
                     if event["type"] == "challenge":
-                        handle_challenge(session, event["challenge"], players, accept_rated)
+                        handle_challenge(session, event["challenge"], players)
                     elif event["type"] == "gameStart":
                         game = event["game"]
                         break

@@ -30,7 +30,10 @@ class Tests(unittest.TestCase):
         players = bot.opponents("StjepanZweig, kingcerusher8534, agasser7354, ")
         self.assertEqual(bot.opponents("StjepanZweig"), {"stjepanzweig"})
         for player in players:
-            self.assertIsNone(bot.decline_reason(challenge | {"challenger": {"id": player}}, players))
+            for speed in ("blitz", "rapid", "classical"):
+                request = challenge | {"challenger": {"id": player}, "speed": speed}
+                self.assertIsNone(bot.decline_reason(request, players))
+                self.assertEqual(bot.decline_reason(request | {"rated": True}, players), "casual")
         for change, reason in [
             (dict(challenger={"id": "king"}), "generic"),
             (dict(rated=True, challenger={"id": "stranger"}), "generic"),
@@ -41,17 +44,14 @@ class Tests(unittest.TestCase):
             self.assertEqual(bot.decline_reason(challenge | change, players), reason)
         session = MagicMock()
         rated = challenge | dict(id="abc", rated=True)
-        bot.handle_challenge(session, rated, players)
-        session.post.assert_called_once_with("https://lichess.org/api/challenge/abc/accept",
-                                             data=None, timeout=10)
-        session.reset_mock()
-        bot.handle_challenge(session, rated, players, accept_rated=False)
+        with patch.dict(os.environ, {"ACCEPT_RATED": "true"}):
+            bot.handle_challenge(session, rated, players)
         session.post.assert_called_once_with("https://lichess.org/api/challenge/abc/decline",
                                              data={"reason": "casual"}, timeout=10)
         session.reset_mock()
         bot.handle_challenge(session, challenge | dict(id="abc", direction="out"), players)
         session.post.assert_not_called()
-        bot.handle_challenge(session, challenge | dict(id="abc"), players, accept_rated=False)
+        bot.handle_challenge(session, challenge | dict(id="abc"), players)
         session.post.assert_called_once_with("https://lichess.org/api/challenge/abc/accept",
                                              data=None, timeout=10)
 

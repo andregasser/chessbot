@@ -9,10 +9,12 @@
 Wenn der Bot läuft, können alle drei zugelassenen Konten direkt auf Lichess spielen.
 
 1. Auf dem [Bot-Profil](https://lichess.org/@/alphadefeater3154) **Herausfordern** wählen.
-2. **Standard** wählen und **gewertet** oder **ungewertet** einstellen.
+2. **Standard** wählen und **ungewertet** einstellen.
 3. Für die erste Partie **10+5** wählen und die Herausforderung senden. Das sind zehn Minuten pro Seite und fünf Sekunden zusätzlich pro Zug.
 
-Der Bot spielt eine Partie gleichzeitig. Er akzeptiert gewertete und ungewertete Partien in Blitz, Rapid und Classical mit Uhr. Herausforderungen anderer Konten, Bullet, Fernschach und Schachvarianten lehnt er ab.
+Der Bot spielt eine Partie gleichzeitig. Er akzeptiert ausschließlich ungewertete Partien in Blitz, Rapid und Classical mit Uhr. Herausforderungen anderer Konten, Bullet, Fernschach und Schachvarianten lehnt er ab.
+
+Der frühere Eintrag `ACCEPT_RATED` hat keine Wirkung mehr. Bereits begonnene Partien spielt der Bot zu Ende.
 
 ## Sprüche im Spielerchat
 
@@ -52,7 +54,7 @@ Die Bilanz umfasst nur abgeschlossene Partien im lokalen Gegnergedächtnis. Antw
 ## Boss und Roulette
 
 1. Sende während einer Partie im Spielerchat zum Beispiel `!boss 3`. Warte auf die Bestätigung. Die laufende Partie behält ihre Stärke.
-2. Fordere den Bot nach der Partie erneut heraus. Wähle **ungewertet**, zum Beispiel Standard mit 10+5. Eine gewertete Partie dazwischen läuft normal und lässt die Auswahl bestehen.
+2. Fordere den Bot nach der Partie erneut heraus. Wähle **ungewertet**, zum Beispiel Standard mit 10+5. Eine abgelehnte Herausforderung lässt die Auswahl bestehen.
 3. Die Reservierung gilt nur für dein Konto. Sie wird beim Start der nächsten ungewerteten Partie verbraucht, auch wenn diese abgebrochen wird. Danach spielt der Bot wieder normal.
 
 | Befehl | Boss | Stärke |
@@ -125,7 +127,6 @@ Trage den Token hinter `LICHESS_TOKEN=` ein. Speichere mit **Strg+O**, **Enter**
 | `BOT_USERNAME` | `alphadefeater3154` | Beim Start prüft der Bot Kontonamen und BOT-Status. |
 | `LICHESS_TOKEN` | leer | Persönlicher API-Token des Bot-Kontos |
 | `OPPONENT` | `StjepanZweig,kingcerusher8534,agasser7354` | Zugelassene Konten, durch Kommas getrennt. Großschreibung ist egal. |
-| `ACCEPT_RATED` | `true` | Mit `false` nur ungewertete Herausforderungen annehmen. Laufende Partien werden fortgesetzt. |
 | `TRASH_TALK` | `true` | Mit `false` den Spielerchat des Bots dauerhaft abschalten. |
 | `START_ELO` | `1650` | Startwert für jede neue Kombination aus Gegner und Zeitkategorie |
 
@@ -152,7 +153,7 @@ Bei einer vorhandenen Installation in der lokalen `.env` die Zeile `OPPONENT=Stj
 
 ## Spielstärke
 
-Gewertete und ungewertete Partien im normalen Modus teilen sich pro Gegner und Zeitkategorie dieselbe Stockfish-Spielstärke und Niederlagenserie.
+Der Bot speichert die normale Spielstärke und die Niederlagenserie pro Gegner und Zeitkategorie.
 
 Der Bot begrenzt Stockfish über `UCI_LimitStrength` und `UCI_Elo`. Während der Partie bleibt der Zielwert konstant. Die Tabelle zeigt, mit welchem Wert der Bot nach einer ersten Rapid-Partie weiterspielt.
 
