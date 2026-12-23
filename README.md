@@ -28,7 +28,7 @@ Mit **`!mute`** im Spielerchat kann der Gegner die Sprüche für den Rest der Pa
 
 ## Chatbefehle
 
-Befehle und Antworten sind auf Englisch. Die bisherigen deutschen Befehle bleiben als Aliase gültig. Sende während deiner Partie **einen Befehl pro Nachricht** im Lichess-Spielerchat. Probiere zuerst `!help`. Groß- und Kleinschreibung spielen keine Rolle. Der Bot reagiert nur auf seinen aktuellen Gegner und nur bei aktiviertem Chat (`TRASH_TALK=true`).
+Der Bot akzeptiert ausschließlich englische Chatbefehle und antwortet darauf auf Englisch. Sende während deiner Partie **einen Befehl pro Nachricht** im Lichess-Spielerchat. Probiere zuerst `!help`. Groß- und Kleinschreibung spielen keine Rolle. Der Bot reagiert nur auf seinen aktuellen Gegner und nur bei aktiviertem Chat (`TRASH_TALK=true`).
 
 | Befehl | Antwort |
 | --- | --- |

@@ -155,7 +155,7 @@ class ChatTests(unittest.TestCase):
     def test_clock_mute_and_error(self):
         board = bot.position({"moves": "e2e4"})
         self.chat.after_move(board, self.state | {"btime": 5000})
-        self.chat.listen(dict(username="Friend", room="player", text="!Ruhe"))
+        self.chat.listen(dict(username="Friend", room="player", text="!Mute"))
         self.chat.start("abc")
         self.chat.finish(None, "white")
         self.session.post.assert_not_called()
@@ -236,7 +236,7 @@ class MemoryTests(unittest.TestCase):
                 dict(type="gameFull", black={"id": player}, rated=False, clock={},
                      variant={"key": "standard"}, speed="rapid",
                      state=dict(status="started", moves="e2e4", btime=1000, wtime=1000)),
-                dict(type="chatLine", username="kingcerusher8534", room="player", text="!ruhe"),
+                dict(type="chatLine", username="kingcerusher8534", room="player", text="!mute"),
                 dict(type="gameState", status="resign",
                      winner="white" if player == "stjepanzweig" else "black"),
             ]
@@ -274,7 +274,7 @@ class MemoryTests(unittest.TestCase):
         chat.after_move(bot.position({"moves": "e2e4"}), {"wtime": 90000, "btime": 90000})
         message = session.post.call_args.kwargs["data"]["text"]
         self.assertIn("Zwei Niederlagen", message)
-        chat.listen(dict(room="player", username="friend", text="!ruhe"))
+        chat.listen(dict(room="player", username="friend", text="!mute"))
         reopened = bot.Memory(self.path)
         self.addCleanup(reopened.close)
         chat = bot.Banter(session, "friend")
@@ -331,7 +331,7 @@ class MemoryTests(unittest.TestCase):
         clock.return_value = 20
         chat.listen(event | {"text": "!roast"})
         self.assertIn(session.post.call_args.kwargs["data"]["text"], ROASTS[chat.mood])
-        chat.listen(event | {"text": "!ruhe"})
+        chat.listen(event | {"text": "!mute"})
         clock.return_value = 30
         chat.listen(event)
         self.assertEqual(session.post.call_count, 5)
@@ -348,7 +348,7 @@ class MemoryTests(unittest.TestCase):
                  variant={"key": "standard"}, speed="rapid",
                  state=dict(status="started", moves="", btime=60000, wtime=60000)),
             dict(type="chatLine", username="friend", room="player", text="!elo"),
-            dict(type="chatLine", username="friend", room="player", text="!ruhe"),
+            dict(type="chatLine", username="friend", room="player", text="!mute"),
             dict(type="gameState", status="draw", moves=""),
         ]
         bot.play(session, engine, {"gameId": "xyz", "color": "black"}, {"friend"},
@@ -487,13 +487,23 @@ class MemoryTests(unittest.TestCase):
         self.memory.save("lead", "other", "rapid", "white", "black", "", 1700, 1750, 0)
         self.assertIn("other", chat.reply("!rivals"))
 
+    def test_german_commands_are_ignored(self):
+        session = MagicMock()
+        chat = bot.Banter(session, "friend")
+        chat.start("game", self.memory)
+        for command in ("!hilfe", "!ruhe", "!bilanz", "!rivalen", "!spitzname"):
+            chat.listen(dict(room="player", username="friend", text=command))
+            self.assertIsNone(chat.reply(command))
+        session.post.assert_not_called()
+        self.assertFalse(chat.muted)
+        self.assertFalse(self.memory.sent("game"))
+
     def test_english_lists(self):
         chat = bot.Banter(MagicMock(), "friend")
         chat.start("game", self.memory)
         self.assertEqual(len(HELP), 14)
         self.assertEqual(len(BADGES), 15)
         self.assertIsNone(chat.reply("!rage"))
-        self.assertEqual(chat.reply("!hilfe"), chat.reply("!help"))
         for command in ("!help", "!achievements"):
             pages = chat.reply(command).splitlines()
             for i, page in enumerate(pages, 1):

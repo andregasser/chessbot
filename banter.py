@@ -155,9 +155,6 @@ LINES = {
 }
 
 
-ALIASES = {"!hilfe": "!help", "!ruhe": "!mute", "!bilanz": "!stats",
-           "!rivalen": "!rivals", "!spitzname": "!nickname"}
-
 HELP = [
     "!help: explain all commands", "!stats: your overall record",
     "!h2h: record at this time control", "!form: last 10 results, newest right",
@@ -258,7 +255,6 @@ class Banter:
         if self.muted or event["room"] != "player" or event["username"].lower() != self.opponent:
             return
         command = event["text"].strip().lower()
-        command = ALIASES.get(command, command)
         if command == "!mute":
             self.muted = True
             self.stop_pages.set()
@@ -286,7 +282,6 @@ class Banter:
             self.next_line = self.next_reply + 15
 
     def reply(self, command):
-        command = ALIASES.get(command, command)
         if command == "!help":
             return pages(HELP)
         if command.split()[:1] == ["!boss"]:
